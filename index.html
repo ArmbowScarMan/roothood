@@ -8641,7 +8641,7 @@ let hidAt = 0;
 document.addEventListener('visibilitychange', () => { if (document.hidden) { timeFlush(true); hidAt = Date.now(); } else { timeT = timeF ? Date.now() : 0; if (hidAt && Date.now() - hidAt >= 18e5) { delete trackSent.appstart; const cf = timeF; trackUse(viewHash(), true); timeF = cf; timeT = cf ? Date.now() : 0; } hidAt = 0; } });
 function trackUse(h, first) { timeSwitch(h); const f = first ? 'appstart' : featOf(h); if (!f || !S.user || DEMO || !sb || isAdmin()) return; const now = Date.now(); if (trackSent[f] && now - trackSent[f] < 6e5) return; trackSent[f] = now; try { sb.rpc('track_use', { p_feature: f.slice(0, 40).toLowerCase().replace(/[^a-z0-9_-]/g, '') }).then(() => {}, () => {}); } catch (e) { } }
 // Tillbaka-pilen i appen: är föregående sida i historiken den man ska till, backa i historiken (så att telefonens bakåtknapp fortsätter stämma). Annars byt sida direkt.
-let navPrev = null;
+let navPrev = null, navN = 0;
 function navBackTo(h, fallback) { navPrev = (history.state || {}).p || null; if (navPrev === h && ((history.state || {}).d || 0) > 0) { try { history.back(); return; } catch (e) { } } fallback(); }
 function navTake() { const o = {}; NAVK.forEach(k => o[k] = S[k]); return o; }
 function navBack() { S.lampFrom = false; if (S.tool === 'house' && S.hDirty) saveHomeNow(true); stopLight(); if (((history.state || {}).d || 0) > 0) { try { history.back(); return; } catch (e) { } } S.tool = null; S.sel = null; S.post = null; if (S.tab === 'home') render(); else go('home'); }
@@ -8667,7 +8667,7 @@ function trackView() {
     if (h !== curHash) {
       history.replaceState(Object.assign({}, hs, { y: navY }), '', curHash);
       history.pushState({ d: (hs.d || 0) + 1, st: navTake(), y: 0, p: curHash }, '', h);
-      curHash = h; navY = 0; saveView(); trackUse(h); hs = history.state;
+      curHash = h; navN++; navY = 0; saveView(); trackUse(h); hs = history.state;
     }
     // En ruta öppnas: egen post med samma hash
     if (S.modal && !hs.m) { history.replaceState(Object.assign({}, hs, { y: navY }), '', h); history.pushState({ d: (hs.d || 0) + 1, st: navTake(), y: navY, m: 1 }, '', h); return; }
@@ -8715,7 +8715,7 @@ window.addEventListener('popstate', e => {
   if (st.st) { NAVK.forEach(k => S[k] = st.st[k]); if (S.tab === 'comm' && !S.tool) loadFeed(); if (S.tool === 'experts') loadExperts(); if (S.tool === 'mod') { S.modData = null; S.modErr = null; S.modHQ = ''; loadMod(); } if (S.tool === 'settings') { S.visSheet = null; S.famSheet = false; } }
   else applyView(location.hash);
   const h = viewHash(); if (h !== location.hash) { try { history.replaceState(Object.assign({}, st, { st: navTake() }), '', h); } catch (x) { } }
-  curHash = h; navY = st.y || 0;
+  curHash = h; navN++; navY = st.y || 0;
   render(); $('#main').scrollTop = navY;
   // Växtbiblioteket: listan ritas klart efter render, så stanna där man var när man backar från en växt
   if (S.tool === 'db' && !S.sel && S.dbY) { const y = S.dbY; [0, 60, 250].forEach(ms => setTimeout(() => { const m = $('#main'); if (m && S.tool === 'db' && !S.sel) m.scrollTop = y; }, ms)); }
@@ -11800,8 +11800,8 @@ function actOpen() { const a = (S.act || [])[actI]; if (!a) return; if (a.post_i
 async function fsAdd(id) { try { await api.friendReq(id); toast('Vänförfrågan skickad'); } catch (e) { toast(errMsg(e)); } S.fsug = (S.fsug || []).filter(x => x.user_id !== id); keepMain(); }
 function fsNo(id) { const L = store.get('fsNo', []); L.push(id); store.set('fsNo', L.slice(-200)); S.fsug = (S.fsug || []).filter(x => x.user_id !== id); keepMain(); }
 function socialV() { if (!S.user || DEMO) return ''; loadSocial(); const out = [];
-  if (!store.get('actOff', false) && (S.act || []).length) { const a = S.act[Math.min(actI, S.act.length - 1)]; setTimeout(actTick, 0);
-    out.push(`<div class="pad"><div class="actbox"><button class="actk" onclick="actOpen()" aria-label="Senaste nytt">${ic('ph-sparkle', 'currentColor', 16)}<span id="actt" class="in">${actRow(a)}</span></button><button class="actx" onclick="store.set('actOff',true);keepMain()" aria-label="Dölj senaste nytt">${ic('ph-x', 'currentColor', 14)}</button></div></div>`); }
+  if (!store.get('actOff2', false) && S.actHideN !== navN && (S.act || []).length) { const a = S.act[Math.min(actI, S.act.length - 1)]; setTimeout(actTick, 0);
+    out.push(`<div class="pad"><div class="actbox"><button class="actk" onclick="actOpen()" aria-label="Senaste nytt">${ic('ph-sparkle', 'currentColor', 16)}<span id="actt" class="in">${actRow(a)}</span></button><button class="actx" onclick="S.actHideN=navN;keepMain()" aria-label="Dölj senaste nytt tills vidare">${ic('ph-x', 'currentColor', 14)}</button></div></div>`); }
   const f = (S.fsug || [])[0];
   if (f) { const why = [f.mutual ? f.mutual + (f.mutual === 1 ? ' gemensam vän' : ' gemensamma vänner') : '', (f.shared || []).length ? 'Gillar också ' + f.shared.slice(0, 2).join(' och ') : '', f.city || ''].filter(Boolean).join(' · ');
     out.push(`<div class="pad"><div class="fsug"><button class="fsav" onclick="openUser(${jsArg(f.user_id)})" aria-label="Visa profil">${esc((f.name || '?')[0])}</button><div class="grow"><b>Du känner kanske ${esc(f.name)}</b><small>${esc(why)}</small></div><div class="fsbtn"><button class="btn sm" onclick="fsAdd(${jsArg(f.user_id)})">Lägg till</button><button class="btn sm line" onclick="fsNo(${jsArg(f.user_id)})">Inte nu</button></div></div></div>`); }
@@ -14468,6 +14468,7 @@ function seasonV() {
 
 // ===== Uppdateringslogg =====
 const NEWS = [
+  ['Beta 0.504', '28 nov', ['Krysset på Senaste nytt döljer bara raden tills du lämnar Start eller startar om appen. Vill du stänga av den helt gör du det i Inställningar']],
   ['Beta 0.503', '28 nov', ['Senaste nytt på Start: en rad som visar vad vänner och andra nyligen gjort, till exempel nya växter, djur och frågor. Dina inställningar i Vem ser vad gäller, och raden kan stängas av i Inställningar', 'Vänförslag på Start baserat på gemensamma vänner och intressen', 'Mina djur är enklare: lägg till djur på en egen sida, och tryck Redigera på ett djur för att se och ändra allt om det', 'Fler terrariedjur att välja bland, till exempel sandgecko, kameleonter, landsköldpaddor och axolotl, och du kan skriva in en egen art', 'Integritetspolicyn är uppdaterad', 'Moderering: som moderator ser du nu allt på alla profiler, även det användaren döljer för andra']],
   ['Beta 0.502', '28 nov', ['Bakåtknappen på telefonen fungerar bättre: i Inställningar går du tillbaka ett steg i taget, och appens egen bakåtpil följer samma väg som telefonens knapp']],
   ['Beta 0.501', '28 nov', ['Sök på engelska namn: skriv till exempel pothos, snake plant eller peace lily så hittar du rätt växt. Växtsidan visar också de engelska namnen', 'Adressökningen i Mitt hem hittar fler adresser och klarar stavfel och små orter bättre', 'Växtbiblioteket är städat: fler dubbletter ihopslagna, fler svenska namn, och alla växter har nu höjd, familj, jord och skötseltips']],
@@ -17548,7 +17549,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.503';
+const APP_VERSION = 'Beta 0.504';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
@@ -17843,7 +17844,7 @@ function stadSetHome() {
       DEMO ? '' : srow('ph-key', 'Konto', S.user.email || '', "S.setSub='konto';render()")
     ] : [srow('ph-sign-in', 'Logga in eller skapa konto', '', "openModal('login')")])}
   ${sgroup('Appen', [
-      srow('ph-sparkle', 'Senaste nytt på Start', store.get('actOff', false) ? 'Av' : 'På', "store.set('actOff',!store.get('actOff',false));render()"), srow('ph-palette', 'Utseende', { system: 'Auto', light: 'Ljust', dark: 'Mörkt' }[th] || '', "S.setSub='utseende';render()"),
+      srow('ph-sparkle', 'Senaste nytt på Start', store.get('actOff2', false) ? 'Av' : 'På', "store.set('actOff2',!store.get('actOff2',false));render()"), srow('ph-palette', 'Utseende', { system: 'Auto', light: 'Ljust', dark: 'Mörkt' }[th] || '', "S.setSub='utseende';render()"),
       srow('ph-plant', 'Odlingszon', zone ? 'Zon ' + zone : 'Inte vald', "S.setSub='zon';render()"),
       srow(BELL, 'Notifikationer', '', 'S.notifSet=true;render()')
     ])}
