@@ -2476,6 +2476,13 @@ html[data-ui="lek"][data-ui]:not([data-theme="light"]) #app{background:radial-gr
 .fsav{width:44px;height:44px;border-radius:50%;border:0;background:var(--lime,#a6d28a);color:#16261c;font-weight:700;font-size:18px;flex:none;cursor:pointer}
 .fsbtn{display:flex;gap:8px}
 @media (prefers-reduced-motion:reduce){#actt.in{animation:none}}
+.kig{background:var(--card,rgba(255,255,255,.05));border:1px solid var(--line,rgba(255,255,255,.08));border-radius:18px;padding:12px 12px 6px;margin-top:10px}
+.kigh{display:flex;align-items:center;gap:8px}.kigh b{font-size:16px}.kigh small{color:var(--mut);flex:1}
+.kigbar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin:8px 0 6px;overflow:hidden}.kigbar i{display:block;height:100%;background:var(--lime,#a6d28a);border-radius:3px}
+.kigr{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-top:1px solid var(--line,rgba(255,255,255,.06));color:inherit;font:inherit;text-align:left;padding:10px 2px;cursor:pointer;min-height:52px}
+.kigr:first-of-type{border-top:0}.kigr .grow{display:flex;flex-direction:column;flex:1}.kigr small{color:var(--mut);font-size:13px}
+.kigc{width:26px;height:26px;border-radius:50%;border:2px solid var(--lime,#a6d28a);display:flex;align-items:center;justify-content:center;flex:none;font-weight:700;color:#16261c}
+.kigr.ok{cursor:default;opacity:.7}.kigr.ok .kigc{background:var(--lime,#a6d28a)}.kigr.ok b{text-decoration:line-through}
 </style></head><body>
 <div id="offline" role="status" hidden>Du är offline. Det du såg senast finns kvar. Nya ändringar sparas i telefonen och skickas när nätet är tillbaka.</div>
 <div id="app"><div id="main"></div>
@@ -11793,13 +11800,26 @@ function actText(a) { const n = esc(a.name || 'Någon'), w = esc(a.what || '');
   return { plant: `${n} la till ${w || 'en växt'}`, pet: `${n} la till ${PET_A[a.what] || 'ett djur'}`, question: `${n} ställde en fråga: ${w}`, thread: `${n} startade en tråd: ${w}`, listing: `${n} la upp en annons: ${w}`, mystery: `${n} undrar vad det är för växt`, friends: `${n} och ${w} blev vänner` }[a.kind] || n; }
 function actAgo(t) { const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 1 ? 'nyss' : m < 60 ? m + ' min' : Math.round(m / 60) + ' tim'; }
 async function loadSocial(force) { if (!S.user || DEMO || !sb) return; if (!force && Date.now() - actLoaded < 3e5) return; actLoaded = Date.now();
-  try { const [a, f] = await Promise.all([api.activity(), api.friendSugg()]); S.act = a || []; const off = store.get('fsNo', []); S.fsug = (f || []).filter(x => !off.includes(x.user_id)); actI = 0; if (S.tab === 'home' && !S.tool && !S.sel) keepMain(); } catch (e) { console.warn('social', e); } }
+  try { const [a, f, fr] = await Promise.all([api.activity(), api.friendSugg(), S.friends ? Promise.resolve(S.friends) : api.myFriends()]); S.friends = fr || []; S.act = a || []; const off = store.get('fsNo', []); S.fsug = (f || []).filter(x => !off.includes(x.user_id)); actI = 0; if (S.tab === 'home' && !S.tool && !S.sel) keepMain(); } catch (e) { console.warn('social', e); } }
 function actTick() { clearInterval(actT); const L = S.act || []; if (L.length < 2) return; actT = setInterval(() => { const el = $('#actt'); if (!el) return clearInterval(actT); actI = (actI + 1) % L.length; el.classList.remove('in'); void el.offsetWidth; el.innerHTML = actRow(L[actI]); el.classList.add('in'); }, 4500); }
 function actRow(a) { return `<span class="acttx">${actText(a)}</span><small>${actAgo(a.at)}</small>`; }
 function actOpen() { const a = (S.act || [])[actI]; if (!a) return; if (a.post_id && a.kind !== 'thread') return openUserPost(a.post_id, a.kind === 'listing' ? 'listing' : a.kind === 'mystery' ? 'mystery' : 'question'); openUser(a.user_id); }
 async function fsAdd(id) { try { await api.friendReq(id); toast('Vänförfrågan skickad'); } catch (e) { toast(errMsg(e)); } S.fsug = (S.fsug || []).filter(x => x.user_id !== id); keepMain(); }
 function fsNo(id) { const L = store.get('fsNo', []); L.push(id); store.set('fsNo', L.slice(-200)); S.fsug = (S.fsug || []).filter(x => x.user_id !== id); keepMain(); }
-function socialV() { if (!S.user || DEMO) return ''; loadSocial(); const out = [];
+// Kom igång: tre steg för nya och tomma konton. Rutan försvinner när allt är gjort eller när man stänger den.
+function startListV() {
+  if (!S.user || store.get('kigDone_' + S.user.id, false)) return '';
+  const steps = [
+    [(S.mine || []).length >= 3, 'Lägg till 3 växter', (S.mine || []).length + ' av 3', 'openDb()'],
+    [S.push === 'on', 'Slå på påminnelser', 'Så vet du när växterna behöver vatten', 'enablePush()'],
+    [(S.friends || []).length > 0, 'Lägg till en vän', 'Se vad andra odlar och få tips', 'openPeople()'],
+  ];
+  const n = steps.filter(x => x[0]).length;
+  if (n === steps.length || S.push === 'unsupported' && n === 2 && !steps[1][0]) { if (n === steps.length) store.set('kigDone_' + S.user.id, true); if (n === steps.length) return ''; }
+  return `<div class="pad"><div class="kig"><div class="kigh"><b>Kom igång</b><small>${n} av ${steps.length} klara</small><button class="actx" onclick="store.set('kigDone_'+S.user.id,true);keepMain()" aria-label="Dölj Kom igång">${ic('ph-x', 'currentColor', 14)}</button></div><div class="kigbar"><i style="width:${Math.round(n / steps.length * 100)}%"></i></div>
+    ${steps.map(([ok, t, d, act]) => `<button class="kigr${ok ? ' ok' : ''}" ${ok ? 'disabled' : `onclick="${act}"`}><span class="kigc">${ok ? '✓' : ''}</span><span class="grow"><b>${t}</b><small>${d}</small></span>${ok ? '' : ic('ph-caret-right', 'currentColor', 16)}</button>`).join('')}</div></div>`;
+}
+function socialV() { if (!S.user || DEMO) return ''; loadSocial(); const out = [startListV()];
   if (!store.get('actOff2', false) && S.actHideN !== navN && (S.act || []).length) { const a = S.act[Math.min(actI, S.act.length - 1)]; setTimeout(actTick, 0);
     out.push(`<div class="pad"><div class="actbox"><button class="actk" onclick="actOpen()" aria-label="Senaste nytt">${ic('ph-sparkle', 'currentColor', 16)}<span id="actt" class="in">${actRow(a)}</span></button><button class="actx" onclick="S.actHideN=navN;keepMain()" aria-label="Dölj senaste nytt tills vidare">${ic('ph-x', 'currentColor', 14)}</button></div></div>`); }
   const f = (S.fsug || [])[0];
@@ -14468,6 +14488,7 @@ function seasonV() {
 
 // ===== Uppdateringslogg =====
 const NEWS = [
+  ['Beta 0.505', '28 nov', ['Kom igång på Start: tre enkla steg för att få ut mest av appen, lägg till växter, slå på påminnelser och lägg till en vän', 'Veckobrev på söndagar: en notis om vilka växter som behöver vatten i veckan och vad dina vänner har lagt till. Kan stängas av under Notifikations-inställningar', 'Nyckelpigan finns nu i Gemenskap och svarar på frågor om växter och tipsar om funktioner i appen']],
   ['Beta 0.504', '28 nov', ['Krysset på Senaste nytt döljer bara raden tills du lämnar Start eller startar om appen. Vill du stänga av den helt gör du det i Inställningar']],
   ['Beta 0.503', '28 nov', ['Senaste nytt på Start: en rad som visar vad vänner och andra nyligen gjort, till exempel nya växter, djur och frågor. Dina inställningar i Vem ser vad gäller, och raden kan stängas av i Inställningar', 'Vänförslag på Start baserat på gemensamma vänner och intressen', 'Mina djur är enklare: lägg till djur på en egen sida, och tryck Redigera på ett djur för att se och ändra allt om det', 'Fler terrariedjur att välja bland, till exempel sandgecko, kameleonter, landsköldpaddor och axolotl, och du kan skriva in en egen art', 'Integritetspolicyn är uppdaterad', 'Moderering: som moderator ser du nu allt på alla profiler, även det användaren döljer för andra']],
   ['Beta 0.502', '28 nov', ['Bakåtknappen på telefonen fungerar bättre: i Inställningar går du tillbaka ett steg i taget, och appens egen bakåtpil följer samma väg som telefonens knapp']],
@@ -17549,7 +17570,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.504';
+const APP_VERSION = 'Beta 0.505';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
@@ -18231,6 +18252,7 @@ const NOTIF_KINDS = [
   ['friend', 'Vänförfrågningar', 'När någon vill bli din vän, eller accepterar din förfrågan'],
   ['follow', 'Frågor om arter du följer', 'När någon ställer en fråga om en växtart du följer'],
   ['answer', 'Svar i Gemenskap', 'När någon svarar på din fråga eller ditt svar'],
+  ['digest', 'Veckobrev på söndagar', 'Hur många växter som behöver vatten i veckan och vad dina vänner har lagt till'],
 ];
 const notifPrefOn = k => { const p = (S.prof && S.prof.notif_prefs) || {}; return p[k] !== false; };
 async function notifPrefSet(k, v) {
