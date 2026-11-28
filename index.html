@@ -2483,6 +2483,9 @@ html[data-ui="lek"][data-ui]:not([data-theme="light"]) #app{background:radial-gr
 .kigr:first-of-type{border-top:0}.kigr .grow{display:flex;flex-direction:column;flex:1}.kigr small{color:var(--mut);font-size:13px}
 .kigc{width:26px;height:26px;border-radius:50%;border:2px solid var(--lime,#a6d28a);display:flex;align-items:center;justify-content:center;flex:none;font-weight:700;color:#16261c}
 .kigr.ok{cursor:default;opacity:.7}.kigr.ok .kigc{background:var(--lime,#a6d28a)}.kigr.ok b{text-decoration:line-through}
+.drest{margin-top:10px}.drest summary{cursor:pointer;color:var(--lime,#a6d28a);font-weight:600;font-size:14px;padding:8px 0;min-height:40px}
+.drest ul{list-style:none;margin:4px 0 0;padding:0}.drest li{display:flex;align-items:baseline;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06);font-size:14px}
+.drest li span{flex:1}.drest li small{color:var(--mut);font-size:12px;min-width:64px;text-align:right}
 </style></head><body>
 <div id="offline" role="status" hidden>Du är offline. Det du såg senast finns kvar. Nya ändringar sparas i telefonen och skickas när nätet är tillbaka.</div>
 <div id="app"><div id="main"></div>
@@ -9870,7 +9873,7 @@ async function modFind(form) { S.modQ = form.mq.value.trim(); try { S.modRes = S
 const KIND_SV = { post: 'Inlägg', answer: 'Svar', photo: 'Foto' };
 // ===== Moderator: alla användare =====
 // Statistik: hur mycket varje funktion används och av vilka
-const FEAT_EXTRA = { 'appstart': 'Appstart', 'discover': 'Upptäck växter', 'hem': 'Tillbaka till Start', 'samling': 'Min samling', 'profil': 'Profil', 'vaxt': 'Växtsida', 'comm-q': 'Gemenskap: Frågor', 'comm-forum': 'Gemenskap: Forum', 'comm-swap': 'Gemenskap: Köp & sälj', 'comm-show': 'Gemenskap: Visa upp', 'comm-near': 'Gemenskap: Nära dig', 'comm-friends': 'Gemenskap: Vänner', experts: 'Fråga expert', user: 'Andras profiler', mod: 'Moderering', settings: 'Inställningar', msgs: 'Meddelanden', chat: 'Chatt', explore: 'Utforska', season: 'Säsongstips', notif: 'Notiser', learn: 'Lär dig' };
+const FEAT_EXTRA = { 'appstart': 'Appstart', 'comm-detect': 'Gemenskap: Vad är det för växt?', 'light': 'Mät ljuset', 'smart': 'Smarta tips', 'discover': 'Upptäck växter', 'hem': 'Tillbaka till Start', 'samling': 'Min samling', 'profil': 'Profil', 'vaxt': 'Växtsida', 'comm-q': 'Gemenskap: Frågor', 'comm-forum': 'Gemenskap: Forum', 'comm-swap': 'Gemenskap: Köp & sälj', 'comm-show': 'Gemenskap: Visa upp', 'comm-near': 'Gemenskap: Nära dig', 'comm-friends': 'Gemenskap: Vänner', experts: 'Fråga expert', user: 'Andras profiler', mod: 'Moderering', settings: 'Inställningar', msgs: 'Meddelanden', chat: 'Chatt', explore: 'Utforska', season: 'Säsongstips', notif: 'Notiser', learn: 'Lär dig' };
 function featName(f) { return FEAT_EXTRA[f] || (QPH[f] && QPH[f][1]) || TOOL_LABEL[f] || f; }
 async function msUserDays(id) {
   const P = msPer(); if (P.h || (S.msUD && S.msUD[id])) return;
@@ -9927,7 +9930,7 @@ function donutSvg(f, tot) {
   const T = parts.reduce((a, x) => a + x.v, 0) || 1, C = 2 * Math.PI * 40;
   let off = 0;
   const arcs = parts.map(x => { const len = x.v / T * C, s = `<circle r="40" cx="60" cy="60" fill="none" stroke="${x.c}" stroke-width="22" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 60 60)"><title>${esc(x.n)}: ${Math.round(x.v / T * 100)} %</title></circle>`; off += len; return s; }).join('');
-  return `<div class="donut"><svg viewBox="0 0 120 120" width="130" role="img" aria-label="Andel per funktion">${arcs}</svg><ul class="dleg">${parts.map(x => `<li><i style="background:${x.c}"></i>${esc(x.n)} <b>${Math.round(x.v / T * 100)} %</b></li>`).join('')}</ul></div>`;
+  return `<div class="donut"><svg viewBox="0 0 120 120" width="130" role="img" aria-label="Andel per funktion">${arcs}</svg><ul class="dleg">${parts.map(x => `<li><i style="background:${x.c}"></i>${esc(x.n)} <b>${Math.round(x.v / T * 100)} %</b></li>`).join('')}</ul></div>${rest ? `<details class="drest"><summary>Vad är Övriga? (${top.length - 6} funktioner)</summary><ul>${top.slice(6).map(x => `<li><span>${esc(featName(x.feature))}</span><b>${(x.uses / T * 100).toFixed(1).replace('.', ',')} %</b><small>${x.uses} ${x.uses === 1 ? 'gång' : 'gånger'}</small></li>`).join('')}</ul></details>` : ''}`;
 }
 function statChartsHtml(D, tot) {
   const P = msPer(), out = [];
@@ -14488,6 +14491,7 @@ function seasonV() {
 
 // ===== Uppdateringslogg =====
 const NEWS = [
+  ['Beta 0.506', '28 nov', ['Moderering: i statistiken går det att fälla ut vad Övriga består av, och alla funktioner har läsbara namn']],
   ['Beta 0.505', '28 nov', ['Kom igång på Start: tre enkla steg för att få ut mest av appen, lägg till växter, slå på påminnelser och lägg till en vän', 'Veckobrev på söndagar: en notis om vilka växter som behöver vatten i veckan och vad dina vänner har lagt till. Kan stängas av under Notifikations-inställningar', 'Nyckelpigan finns nu i Gemenskap och svarar på frågor om växter och tipsar om funktioner i appen']],
   ['Beta 0.504', '28 nov', ['Krysset på Senaste nytt döljer bara raden tills du lämnar Start eller startar om appen. Vill du stänga av den helt gör du det i Inställningar']],
   ['Beta 0.503', '28 nov', ['Senaste nytt på Start: en rad som visar vad vänner och andra nyligen gjort, till exempel nya växter, djur och frågor. Dina inställningar i Vem ser vad gäller, och raden kan stängas av i Inställningar', 'Vänförslag på Start baserat på gemensamma vänner och intressen', 'Mina djur är enklare: lägg till djur på en egen sida, och tryck Redigera på ett djur för att se och ändra allt om det', 'Fler terrariedjur att välja bland, till exempel sandgecko, kameleonter, landsköldpaddor och axolotl, och du kan skriva in en egen art', 'Integritetspolicyn är uppdaterad', 'Moderering: som moderator ser du nu allt på alla profiler, även det användaren döljer för andra']],
@@ -17570,7 +17574,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.505';
+const APP_VERSION = 'Beta 0.506';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
