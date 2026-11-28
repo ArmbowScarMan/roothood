@@ -2675,6 +2675,7 @@ const demoApi = {
   async myFriends() { const f = this._fr(); return this._people().filter(u => (f[u.id] || {}).st === 'friends').map(u => ({ id: u.id, display_name: u.display_name, city: u.city })); },
   async activity() { return []; },
   async friendSugg() { return []; },
+  async growers() { return []; },
   async saveVis(vis, share) { const pr = store.get('profile', {}); pr.vis = vis; store.set('profile', pr); store.set('share', share); },
   async wallPosts(uid) { const L = store.get('wall', null) || [{ id: 1, user_id: 'u-maria', body: 'Min monstera har fått sitt första blad med hål! 🌿', photo_url: null, created_at: new Date(Date.now() - 864e5).toISOString(), comments: [{ id: 11, user_id: 'u-lena', author: 'Lena', body: 'Grattis, så fin!', created_at: new Date(Date.now() - 7e7).toISOString() }], likers: ['u-lena'] }];
     return L.filter(p => p.user_id === uid).map(p => Object.assign({ author: p.user_id === 'demo' ? 'Du' : ((this._people().find(x => x.id === p.user_id) || {}).display_name || 'Någon') }, p)); },
@@ -2918,6 +2919,7 @@ const sbApi = {
   async friendRemove(id) { const me = S.user.id, { error } = await sb.from('friend_requests').delete().or(`and(from_user.eq.${me},to_user.eq.${id}),and(from_user.eq.${id},to_user.eq.${me})`); if (error) throw error; },
   async myFriends() { const { data, error } = await sb.rpc('my_friends'); if (error) return []; return data || []; },
   async activity() { const { data, error } = await sb.rpc('activity_feed'); if (error) return []; return data || []; },
+  async growers() { const { data, error } = await sb.rpc('growers'); if (error) return []; return data || []; },
   async friendSugg() { const { data, error } = await sb.rpc('friend_suggestions'); if (error) return []; return data || []; },
   async planShareList() { const { data, error } = await sb.rpc('my_plan_shares'); if (error) throw error; return data || []; },
   async planShareSet(uid, on) { const r = on ? await sb.from('plan_shares').upsert({ owner: S.user.id, shared_with: uid }, { onConflict: 'owner,shared_with', ignoreDuplicates: true }) : await sb.from('plan_shares').delete().eq('owner', S.user.id).eq('shared_with', uid); if (r.error) throw r.error; },
@@ -10851,7 +10853,7 @@ const INFL = [
   ['Floret Flowers', 'int', 'Snittblommor', 'Erin Benzakein, känd blomsterodlare med fantastiska dahlior.', { ig: 'floretflowers', yt: 'Floret Flowers' }],
 ];
 const ICATS = ['Krukväxter', 'Trädgård', 'Köksträdgård', 'Snittblommor'];
-function openInspo() { if (!S.pro) return openModal('pro'); stopLight(); S.sel = null; S.modal = null; S.tool = 'inspo'; render(); $('#main').scrollTop = 0; }
+function openInspo() { stopLight(); S.growers = undefined; loadGrowers(); S.sel = null; S.modal = null; S.tool = 'inspo'; render(); $('#main').scrollTop = 0; }
 function inflCard(x) {
   const [n, land, cat, d, l] = x;
   const a = [];
@@ -10865,15 +10867,31 @@ function inspoV() {
   const list = INFL.filter(x => (land === 'all' || x[1] === land) && (cat === 'Alla' || x[2] === cat));
   const se = list.filter(x => x[1] === 'se'), int = list.filter(x => x[1] === 'int');
   return `${topbar('Odlare att följa', 'closeTool()')}
-  <p class="mut" style="margin:0 18px">Svenska och utländska odlare på YouTube och Instagram. Tryck på en knapp för att öppna kanalen.</p>
-  <div class="seg2" role="tablist" style="margin-top:12px">${[['all', 'Alla'], ['se', 'Svenska'], ['int', 'Utländska']].map(([k, t]) => `<button class="${land === k ? 'on' : ''}" role="tab" aria-selected="${land === k}" onclick="S.iland='${k}';keepMain()">${t}</button>`).join('')}</div>
+  <p class="mut" style="margin:0 18px">${(S.imode || 'rh') === 'rh' ? 'Användare i Roothood som visar upp sina växter. Lägg till dem som vän.' : 'Svenska och utländska odlare på YouTube och Instagram. Tryck på en knapp för att öppna kanalen.'}</p>
+  <div class="seg2" role="tablist" style="margin-top:12px">${[['rh', 'Roothood-odlare'], ['web', 'På nätet']].map(([k, t]) => `<button class="${(S.imode || 'rh') === k ? 'on' : ''}" role="tab" aria-selected="${(S.imode || 'rh') === k}" onclick="S.imode='${k}';keepMain()">${t}</button>`).join('')}</div>
+  ${(S.imode || 'rh') === 'rh' ? growersV() : ''}
+  <div ${(S.imode || 'rh') === 'rh' ? 'hidden' : ''}><div class="seg2" role="tablist" style="margin-top:12px">${[['all', 'Alla'], ['se', 'Svenska'], ['int', 'Utländska']].map(([k, t]) => `<button class="${land === k ? 'on' : ''}" role="tab" aria-selected="${land === k}" onclick="S.iland='${k}';keepMain()">${t}</button>`).join('')}</div>
   <div class="tabs" role="tablist">${['Alla'].concat(ICATS).map(c => `<button class="tab ${c === cat ? 'on' : ''}" role="tab" aria-selected="${c === cat}" onclick="S.icat='${c}';keepMain()">${c}</button>`).join('')}</div>
   ${se.length ? `<div class="sec"><h2>🇸🇪 Svenska (${se.length})</h2></div><div class="pad infl">${se.map(inflCard).join('')}</div>` : ''}
   ${int.length ? `<div class="sec"><h2>🌍 Utländska (${int.length})</h2></div><div class="pad infl">${int.map(inflCard).join('')}</div>` : ''}
   ${list.length ? '' : '<p class="mut" style="margin:16px 18px">Inga odlare i den kategorin än.</p>'}
   <p class="mut" style="font-size:12.5px;margin:16px 18px 0">YouTube-knappen söker fram kanalen. Saknas någon du gillar? Tipsa oss i Frågor.</p>
+  </div>
   <div style="height:24px"></div>`;
 }
+async function loadGrowers() { try { S.growers = await api.growers(); } catch (e) { S.growers = []; } if (S.tool === 'inspo') keepMain(); }
+function growersV() {
+  const G = S.growers, mine = S.prof && S.prof.share_photos !== false && visOf('plants') === 'all';
+  const share = S.user ? (mine ? '' : `<div class="pad"><div class="card" style="padding:14px;margin-top:12px"><b>Visa dina växter här</b><p class="mut" style="margin:4px 0 10px">Andra Roothood-användare kan då se dina växtbilder och lägga till dig som vän. Du kan stänga av det när som helst.</p><button class="btn" onclick="shareMyPlants()">Visa mina växter</button></div></div>`) : '';
+  if (G === undefined) return `<p class="mut" style="margin:16px 18px">Hämtar odlare...</p>${share}`;
+  const cards = G.map(g => `<div class="card" style="padding:12px;margin-bottom:10px">
+    <div style="display:flex;align-items:center;gap:10px"><div class="grow"><b>${esc(g.name)}</b><small class="mut" style="display:block">${g.city ? esc(g.city) + ' · ' : ''}${g.plant_count} växter</small></div>
+    <button class="btn sm" onclick="openUser('${g.user_id}')">Visa profil</button>${g.is_friend ? '' : `<button class="btn sm" onclick="growerAdd('${g.user_id}')">Lägg till vän</button>`}</div>
+    <div style="display:flex;gap:6px;margin-top:8px;overflow-x:auto">${(g.photos || []).map(u => `<img src="${esc(u)}" alt="" loading="lazy" style="width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none">`).join('')}</div></div>`).join('');
+  return `${share}<div class="pad" style="margin-top:12px">${cards || '<p class="mut">Ingen har delat sina växtbilder än. Bli först!</p>'}</div>`;
+}
+async function shareMyPlants() { try { S.prof.vis = Object.assign({}, S.prof.vis || {}, { plants: 'all' }); S.prof.share_photos = true; await api.saveVis(S.prof.vis, true); toast('Dina växter visas nu för andra'); } catch (e) { toast(FR_ERR(e)); } loadGrowers(); }
+async function growerAdd(id) { try { await api.friendReq(id); toast('Vänförfrågan skickad'); const g = (S.growers || []).find(x => x.user_id === id); if (g) g.is_friend = true; } catch (e) { toast(errMsg(e)); } keepMain(); }
 // ===== Hitta andra användare =====
 let peopleT = null;
 async function loadPeople() {
@@ -11576,7 +11594,7 @@ const EXPI = 'ph-compass', SWAPI = 'ph-arrows-left-right', BELLI = I.bell, BEDI 
 const QUICK = () => [
   ['ask', 'Snabbfråga', 'ph-sparkle', 'xp', 'openAsk()'], ['db', 'Växtbiblioteket', I.search, 'db', 'openDb()'], ['id', 'Identifiera', CAM, '', "openTool('id')", 1], ['doc', 'Växtdoktorn', DOCI, 'doc', 'openDoc()', 1],  ['house', 'Mitt hem', DOORI, 'house', 'openHouse()', 1], ['bed', 'Planera rabatt', BEDI, 'db', "openBedPlan()", 1], ['light', 'Ljusmätare', I.sun, 'sun', "openTool('light')", 1], ['measure', 'Mät växt med kameran', 'ph-ruler', 'sun', 'pmOpenFree()'], ['learn', 'Lär dig mer', 'ph-book-open', 'db', 'openLearnHub()'], ['aroider', 'Aroider', 'ph-leaf', 'inspo', "openLearn('aroider')", 1], ['soil', 'Jordart där du bor', 'ph-stack', 'db', 'openJord()'], ['nearby', 'Trädgårdar nära dig', 'ph-map-pin', 'inspo', 'openNearby()', 1], ['compass', 'Kompass', 'ph-compass', 'sun', 'openCompass()'], ['sunpath', 'Solbana', 'ph-sun-horizon', 'sun', 'openSunPath()'], ['elev', 'Marknivå', 'ph-mountains', 'sun', 'openElev()'], ['sit', 'Växtpassning', 'ph-hand-heart', 'house', 'openSit()'], ['rain', 'Regnvatten', 'ph-cloud-rain', 'xp', 'openRain()'], ['plot', 'Mät tomten', 'ph-ruler', 'sun', 'openPlot()'], ['pets', 'Mina djur', I.paw, 'pets', 'openPets()', 1], ['smart', 'Smarta hemmet', HOMEI, 'smart', 'openSmart()', 1],
   ['comm', 'Frågor', CHATI, 'db', "go('comm');setCtab('q')"], ['forum', 'Forum', CHATI, 'xp', "go('comm');setCtab('forum')"], ['swap', 'Köp & sälj', SWAPI, 'inspo', "go('comm');setCtab('swap')"], ['detect', 'Växtdetektiver', I.search, 'sun', 'openDetect()', 1],
-  ['people', 'Hitta vänner', PEOPLEI, 'xp', 'openPeople()'], ['inspo', 'Odlare att följa', INSPI, 'inspo', 'openInspo()', 1], ['season', 'Säsongstips', I.leaf, 'sun', 'openSeason()', 1], ['sow', 'Såkalender', SOWI, 'db', 'openSow()', 1], ['perma', 'Permakultur', I.leaf, 'inspo', 'openPerma()', 1], ['jord', 'Jord och substrat', 'ph-shovel', 'db', "openLearn('jord')", 1], ['hydro', 'Hydroponi', 'ph-drop', 'xp', "openLearn('hydro')", 1], ['naring', 'Gödsel och näring', 'ph-flask', 'sun', "openLearn('naring')", 1], ['ljuslara', 'Ljus', I.sun, 'sun', "openLearn('ljus')", 1], ['rosor', 'Rosor', 'ph-flower', 'inspo', "openLearn('rosor')", 1], ['vatten', 'Vattning', 'ph-drop-half', 'xp', "openLearn('vatten')", 1], ['skadedjur', 'Skadedjur och sjukdomar', 'ph-bug', 'doc', "openLearn('skadedjur')", 1], ['forokning', 'Förökning', 'ph-plant', 'db', "openLearn('forokning')", 1], ['omplant', 'Omplantering och krukor', 'ph-potted-plant', 'db', "openLearn('omplant')", 1], ['klimat', 'Luftfuktighet och temperatur', 'ph-thermometer', 'sun', "openLearn('klimat')", 1], ['orkide', 'Orkidéer', 'ph-flower-lotus', 'inspo', "openLearn('orkide')", 1], ['kaktus', 'Kaktusar och suckulenter', 'ph-cactus', 'sun', "openLearn('kaktus')", 1], ['stod', 'Mosspålar och klätterstöd', 'ph-ladder', 'db', "openLearn('stod')", 1], ['beskarning', 'Beskärning', 'ph-scissors', 'db', "openLearn('beskarning')", 1], ['applen', 'Äpplen', 'ph-tree', 'inspo', "openLearn('applen')", 1], ['stenparti', 'Stenparti', 'ph-mountains', 'sun', "openLearn('stenparti')", 1], ['hallbar', 'Hållbar odling', 'ph-globe-hemisphere-west', 'xp', "openLearn('hallbar')", 1],
+  ['people', 'Hitta vänner', PEOPLEI, 'xp', 'openPeople()'], ['inspo', 'Odlare att följa', INSPI, 'inspo', 'openInspo()'], ['season', 'Säsongstips', I.leaf, 'sun', 'openSeason()', 1], ['sow', 'Såkalender', SOWI, 'db', 'openSow()', 1], ['perma', 'Permakultur', I.leaf, 'inspo', 'openPerma()', 1], ['jord', 'Jord och substrat', 'ph-shovel', 'db', "openLearn('jord')", 1], ['hydro', 'Hydroponi', 'ph-drop', 'xp', "openLearn('hydro')", 1], ['naring', 'Gödsel och näring', 'ph-flask', 'sun', "openLearn('naring')", 1], ['ljuslara', 'Ljus', I.sun, 'sun', "openLearn('ljus')", 1], ['rosor', 'Rosor', 'ph-flower', 'inspo', "openLearn('rosor')", 1], ['vatten', 'Vattning', 'ph-drop-half', 'xp', "openLearn('vatten')", 1], ['skadedjur', 'Skadedjur och sjukdomar', 'ph-bug', 'doc', "openLearn('skadedjur')", 1], ['forokning', 'Förökning', 'ph-plant', 'db', "openLearn('forokning')", 1], ['omplant', 'Omplantering och krukor', 'ph-potted-plant', 'db', "openLearn('omplant')", 1], ['klimat', 'Luftfuktighet och temperatur', 'ph-thermometer', 'sun', "openLearn('klimat')", 1], ['orkide', 'Orkidéer', 'ph-flower-lotus', 'inspo', "openLearn('orkide')", 1], ['kaktus', 'Kaktusar och suckulenter', 'ph-cactus', 'sun', "openLearn('kaktus')", 1], ['stod', 'Mosspålar och klätterstöd', 'ph-ladder', 'db', "openLearn('stod')", 1], ['beskarning', 'Beskärning', 'ph-scissors', 'db', "openLearn('beskarning')", 1], ['applen', 'Äpplen', 'ph-tree', 'inspo', "openLearn('applen')", 1], ['stenparti', 'Stenparti', 'ph-mountains', 'sun', "openLearn('stenparti')", 1], ['hallbar', 'Hållbar odling', 'ph-globe-hemisphere-west', 'xp', "openLearn('hallbar')", 1],
   ['mine', 'Min samling', I.plant || I.leaf, 'db', "S.mtab='mine';go('mine')"], ['care', 'Växtjournalen', CALI, 'sun', 'openCare()'], ['notif', 'Notiser', BELLI, 'house', 'openNotif()'], ['cfg', 'Anpassa Hem', PEN, 'smart', "go('home');openHomeCfg()"],
 ];
 const LEARN_KEYS = ['vatten', 'jord', 'omplant', 'naring', 'ljuslara', 'klimat', 'skadedjur', 'forokning', 'beskarning', 'stod', 'hydro', 'aroider', 'orkide', 'kaktus', 'rosor', 'applen', 'stenparti', 'hallbar', 'perma'];
@@ -14493,6 +14511,7 @@ function seasonV() {
 
 // ===== Uppdateringslogg =====
 const NEWS = [
+  ['Beta 0.508', '28 nov', ['Odlare att följa är nu gratis och har fått en ny flik, Roothood-odlare, där du kan se andra som visar upp sina växter och lägga till dem som vän', 'Du kan själv välja att visa dina växter där med en knapp']],
   ['Beta 0.507', '28 nov', ['Laddar du om appen hamnar du kvar på samma sida, till exempel i Mina djur eller Såkalendern', 'Moderering: du hamnar kvar på samma flik i Moderering efter omladdning']],
   ['Beta 0.506', '28 nov', ['Moderering: i statistiken går det att fälla ut vad Övriga består av, och alla funktioner har läsbara namn']],
   ['Beta 0.505', '28 nov', ['Kom igång på Start: tre enkla steg för att få ut mest av appen, lägg till växter, slå på påminnelser och lägg till en vän', 'Veckobrev på söndagar: en notis om vilka växter som behöver vatten i veckan och vad dina vänner har lagt till. Kan stängas av under Notifikations-inställningar', 'Nyckelpigan finns nu i Gemenskap och svarar på frågor om växter och tipsar om funktioner i appen']],
@@ -17577,7 +17596,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.507';
+const APP_VERSION = 'Beta 0.508';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
