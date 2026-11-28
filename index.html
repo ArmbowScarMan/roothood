@@ -8705,6 +8705,8 @@ function applyView(h) {
     for (let i = 2; i < a.length; i++) { if (a[i] === 'f') S.forum = a[++i]; else if (a[i] === 'p') S.post = +a[++i]; else if (a[i] === 'new' && S.user) { if (S.ctab === 'detect') S.newCase = true; else S.newL = true; } }
     loadFeed();
   } else if (['home', 'mine', 'me'].includes(a[0])) S.tab = a[0];
+  // Övriga verktyg: öppna med verktygets egen funktion om den finns (t.ex. openPets), annars direkt
+  else if (a[0] === 't' && /^[a-z]+$/i.test(a[1] || '') && a[1] !== 'mod') { const fk = Object.keys(window).find(k => k.toLowerCase() === 'open' + a[1].toLowerCase()); const fn = fk && window[fk]; if (typeof fn === 'function' && fn.length === 0) setTimeout(() => { try { fn(); } catch (e) { S.tool = null; render(); } }, 0); else S.tool = a[1]; }
   else return false;
   return true;
 }
@@ -14491,6 +14493,7 @@ function seasonV() {
 
 // ===== Uppdateringslogg =====
 const NEWS = [
+  ['Beta 0.507', '28 nov', ['Laddar du om appen hamnar du kvar på samma sida, till exempel i Mina djur eller Såkalendern', 'Moderering: du hamnar kvar på samma flik i Moderering efter omladdning']],
   ['Beta 0.506', '28 nov', ['Moderering: i statistiken går det att fälla ut vad Övriga består av, och alla funktioner har läsbara namn']],
   ['Beta 0.505', '28 nov', ['Kom igång på Start: tre enkla steg för att få ut mest av appen, lägg till växter, slå på påminnelser och lägg till en vän', 'Veckobrev på söndagar: en notis om vilka växter som behöver vatten i veckan och vad dina vänner har lagt till. Kan stängas av under Notifikations-inställningar', 'Nyckelpigan finns nu i Gemenskap och svarar på frågor om växter och tipsar om funktioner i appen']],
   ['Beta 0.504', '28 nov', ['Krysset på Senaste nytt döljer bara raden tills du lämnar Start eller startar om appen. Vill du stänga av den helt gör du det i Inställningar']],
@@ -17574,7 +17577,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.506';
+const APP_VERSION = 'Beta 0.507';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
@@ -18391,6 +18394,8 @@ async function init() {
   } catch (e) { S.err = e; }
   S.loading = false;
   let restoreY = null;
+  // Rollen behövs innan sidan återställs, annars kan en moderator inte hamna i Moderering efter omladdning
+  if (S.user && !DEMO && /^#t\/mod/.test(location.hash)) { try { S.role = await api.myRole(); } catch (e) { console.warn('Roothood:', e); } }
   try { restoreY = restoreView(); } catch (e) { console.warn('Roothood:', e); }
   { const fc = (new URLSearchParams(location.search).get('fam') || '').trim(); if (/^[A-Za-z0-9-]{4,24}$/.test(fc)) { try { store.set('famPending', fc); history.replaceState(null, '', location.pathname + location.hash); } catch (e) { console.warn('Roothood:', e); } } }
   const startTab = new URLSearchParams(location.search).get('tab');
