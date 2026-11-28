@@ -8600,7 +8600,7 @@ function viewName() { // läsbar text om var användaren var, t.ex. "Ritning · 
 }
 function viewHash() {
   if (S.sel) return '#v/' + S.sel;
-  if (S.tool) return '#t/' + S.tool + (S.tool === 'house' && S.room ? '/' + S.room : '') + (S.tool === 'user' && S.uid ? '/' + encodeURIComponent(S.uid) : '');
+  if (S.tool) return '#t/' + S.tool + (S.tool === 'house' && S.room ? '/' + S.room : '') + (S.tool === 'user' && S.uid ? '/' + encodeURIComponent(S.uid) : '') + (S.tool === 'mod' && S.modTab && S.modTab !== 'home' ? '/' + S.modTab : '') + (S.tool === 'settings' && S.setSub ? '/' + S.setSub : '');
   if (S.tab === 'comm') return '#c/' + S.ctab + (S.forum ? '/f/' + encodeURIComponent(S.forum) : '') + (S.post ? '/p/' + S.post : '') + (S.newL || S.newCase ? '/new' : '');
   return '#' + S.tab;
 }
@@ -8608,7 +8608,7 @@ function viewHash() {
 // Varje vy är en post i historiken. Posten har vyns hash, dess underläge (flik i Samling, rum i Ritning ...) i st,
 // hur långt ner man scrollat i y, och hur djupt in i appen man är i d (0 = första vyn, där bakåt lämnar appen).
 // En öppen ruta (S.modal) är en egen post med m: 1, så att bakåt stänger rutan och inget annat.
-const NAVK = ['tab', 'tool', 'sel', 'ctab', 'mtab', 'post', 'forum', 'uid', 'room', 'hview', 'xmode', 'modTab', 'uMod', 'uBack', 'myCur'];
+const NAVK = ['tab', 'tool', 'sel', 'ctab', 'mtab', 'post', 'forum', 'uid', 'room', 'hview', 'xmode', 'modTab', 'uMod', 'uBack', 'myCur', 'setSub'];
 let navY = 0; // var man är i den aktuella vyn, sparas i posten när man lämnar den
 let navReady = false;
 // Statistik: räkna att en funktion öppnades (högst en gång per funktion och 10 minuter)
@@ -8621,6 +8621,9 @@ function timeSwitch(h) { timeFlush(false); const f = featOf(h); timeF = f ? f.sl
 let hidAt = 0;
 document.addEventListener('visibilitychange', () => { if (document.hidden) { timeFlush(true); hidAt = Date.now(); } else { timeT = timeF ? Date.now() : 0; if (hidAt && Date.now() - hidAt >= 18e5) { delete trackSent.appstart; const cf = timeF; trackUse(viewHash(), true); timeF = cf; timeT = cf ? Date.now() : 0; } hidAt = 0; } });
 function trackUse(h, first) { timeSwitch(h); const f = first ? 'appstart' : featOf(h); if (!f || !S.user || DEMO || !sb || isAdmin()) return; const now = Date.now(); if (trackSent[f] && now - trackSent[f] < 6e5) return; trackSent[f] = now; try { sb.rpc('track_use', { p_feature: f.slice(0, 40).toLowerCase().replace(/[^a-z0-9_-]/g, '') }).then(() => {}, () => {}); } catch (e) { } }
+// Tillbaka-pilen i appen: är föregående sida i historiken den man ska till, backa i historiken (så att telefonens bakåtknapp fortsätter stämma). Annars byt sida direkt.
+let navPrev = null;
+function navBackTo(h, fallback) { navPrev = (history.state || {}).p || null; if (navPrev === h && ((history.state || {}).d || 0) > 0) { try { history.back(); return; } catch (e) { } } fallback(); }
 function navTake() { const o = {}; NAVK.forEach(k => o[k] = S[k]); return o; }
 function navBack() { S.lampFrom = false; if (S.tool === 'house' && S.hDirty) saveHomeNow(true); stopLight(); if (((history.state || {}).d || 0) > 0) { try { history.back(); return; } catch (e) { } } S.tool = null; S.sel = null; S.post = null; if (S.tab === 'home') render(); else go('home'); }
 function trackView() {
@@ -8638,10 +8641,13 @@ function trackView() {
       if (h === curHash) { setTimeout(() => { const s2 = history.state || {}; if (!S.modal && s2.m && viewHash() === curHash) { backPending = true; history.back(); } }, 0); return; }
       history.replaceState({ d: hs.d || 0, st: navTake(), y: 0 }, '', h); curHash = h; navY = 0; saveView(); trackUse(h); return;
     }
+    // Tillbaka-pilen i appen ledde till sidan man kom ifrån: backa i historiken i stället för att lägga till en ny post,
+    // annars skulle telefonens bakåtknapp sedan leda fel (t.ex. från Profil tillbaka in i Moderering)
+    if (h !== curHash && hs.p === h && (hs.d || 0) > 0) { curHash = h; try { history.back(); return; } catch (e) { } }
     // Ny vy: spara var man var i den gamla posten och lägg till exakt en ny post
     if (h !== curHash) {
       history.replaceState(Object.assign({}, hs, { y: navY }), '', curHash);
-      history.pushState({ d: (hs.d || 0) + 1, st: navTake(), y: 0 }, '', h);
+      history.pushState({ d: (hs.d || 0) + 1, st: navTake(), y: 0, p: curHash }, '', h);
       curHash = h; navY = 0; saveView(); trackUse(h); hs = history.state;
     }
     // En ruta öppnas: egen post med samma hash
@@ -8655,7 +8661,8 @@ function applyView(h) {
   const a = String(h || '').replace(/^#/, '').split('/').map(x => { try { return decodeURIComponent(x); } catch (e) { return x; } });
   stopLight(); S.sel = null; S.tool = null; S.post = null; S.forum = null; S.del = null; S.newL = false; S.newCase = false;
   if (a[0] === 'v' && S.plants.some(p => p.id === +a[1])) S.sel = +a[1];
-  else if (a[0] === 't' && a[1] === 'settings') { openSettings(); return true; }
+  else if (a[0] === 't' && a[1] === 'settings') { openSettings(a[2] || undefined); return true; }
+  else if (a[0] === 't' && a[1] === 'mod' && isMod()) { openMod(a[2] || 'home'); return true; }
   else if (a[0] === 't' && (a[1] === 'season' || a[1] === 'smart' || a[1] === 'doc' || a[1] === 'db')) S.tool = a[1];
   else if (a[0] === 't' && a[1] === 'people' && S.user) { S.tool = 'people'; loadPeople(); }
   else if (a[0] === 't' && a[1] === 'experts' && S.user) { S.tool = 'experts'; loadExperts(); }
@@ -8686,7 +8693,7 @@ window.addEventListener('popstate', e => {
   if (document.getElementById('psheet') && !document.getElementById('psheet').hidden) closePick();
   const st = e.state || {};
   stopLight(); S.del = null; S.newL = false; S.newCase = false;
-  if (st.st) { NAVK.forEach(k => S[k] = st.st[k]); if (S.tab === 'comm' && !S.tool) loadFeed(); if (S.tool === 'experts') loadExperts(); if (S.tool === 'mod') loadMod(); }
+  if (st.st) { NAVK.forEach(k => S[k] = st.st[k]); if (S.tab === 'comm' && !S.tool) loadFeed(); if (S.tool === 'experts') loadExperts(); if (S.tool === 'mod') { S.modData = null; S.modErr = null; S.modHQ = ''; loadMod(); } if (S.tool === 'settings') { S.visSheet = null; S.famSheet = false; } }
   else applyView(location.hash);
   const h = viewHash(); if (h !== location.hash) { try { history.replaceState(Object.assign({}, st, { st: navTake() }), '', h); } catch (x) { } }
   curHash = h; navY = st.y || 0;
@@ -10094,7 +10101,7 @@ function modV() {
   const sortSel = (opts, cur, fn, count) => `<div class="modbar"><span class="mut">${count} ${count === 1 ? 'ärende' : 'ärenden'}</span><label>Sortera <select onchange="${fn}(this.value)">${Object.keys(opts).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${opts[k][0]}</option>`).join('')}</select></label></div>`;
   const sortBar = D && !S.modErr && (t === 'open' || t === 'done') ? sortSel(MOD_SORTS, S.modSort || 'n', 'setModSort', new Set(D.map(r => r.kind + r.target + r.status)).size)
     : D && !S.modErr && (t === 'fb' || t === 'err' || t === 'nyckl') ? sortSel(FB_SORTS, S.modFbSort || 'urg', 'setFbSort', D.length) : '';
-  return `${topbar(modTabLabel(t), "modTab('home')")}
+  return `${topbar(modTabLabel(t), "navBackTo('#t/mod',()=>modTab('home'))")}
   ${sortBar}${body}
   <p class="mut" style="font-size:12.5px;margin:14px 18px 24px">Ett inlägg eller svar döljs automatiskt när tre olika personer har rapporterat det. Du kan välja att behålla det eller dölja det.</p>`;
 }
@@ -14383,6 +14390,7 @@ function seasonV() {
 
 // ===== Uppdateringslogg =====
 const NEWS = [
+  ['Beta 0.502', '28 nov', ['Bakåtknappen på telefonen fungerar bättre: i Inställningar går du tillbaka ett steg i taget, och appens egen bakåtpil följer samma väg som telefonens knapp']],
   ['Beta 0.501', '28 nov', ['Sök på engelska namn: skriv till exempel pothos, snake plant eller peace lily så hittar du rätt växt. Växtsidan visar också de engelska namnen', 'Adressökningen i Mitt hem hittar fler adresser och klarar stavfel och små orter bättre', 'Växtbiblioteket är städat: fler dubbletter ihopslagna, fler svenska namn, och alla växter har nu höjd, familj, jord och skötseltips']],
   ['Beta 0.500', '28 nov', ['Fler växtbilder på Hyllan: 500 växter till har fått egen bild, bland annat många rosor', 'Växtbiblioteket är städat: växter som fanns två gånger är ihopslagna, och växter med samma namn men olika arter har fått egna namn. Det gamla namnet går fortfarande att söka på', 'Fler vinbär och krusbär i Växtbiblioteket, bland annat rosa och vita vinbär', 'Skelettsköld och Sicksackbuske har fått rätta namn och skötselråd']],
   ['Beta 0.499', '28 nov', ['Moderering: statistiken skiljer nu på appstarter och när någon går tillbaka till Start, och Upptäck växter har fått ett svenskt namn']],
@@ -17461,7 +17469,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.501';
+const APP_VERSION = 'Beta 0.502';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
@@ -17745,7 +17753,7 @@ const SUB_PARENT = { pw: 'konto', epost: 'konto', familj: 'konto', block: 'konto
 function settingsV() {
   if (!stadUI() || S.notifSet) return settingsFullV();
   const sub = S.setSub && STAD_SUBV[S.setSub] ? S.setSub : null;
-  const back = sub ? `S.setSub=${SUB_PARENT[sub] ? `'${SUB_PARENT[sub]}'` : 'null'};S.visSheet=null;S.famSheet=false;render()` : 'closeTool()';
+  const back = sub ? `navBackTo('#t/settings${SUB_PARENT[sub] ? '/' + SUB_PARENT[sub] : ''}',()=>{S.setSub=${SUB_PARENT[sub] ? `'${SUB_PARENT[sub]}'` : 'null'};S.visSheet=null;S.famSheet=false;render()})` : 'closeTool()';
   return `${topbar(sub ? SUBT[sub] : 'Inställningar', back)}<div class="stset${sub ? ' push' : ''}">${sub ? STAD_SUBV[sub]() : stadSetHome()}</div>${S.visSheet ? visSheetV() : ''}${S.famSheet ? famSheetV() : ''}`;
 }
 function stadSetHome() {
