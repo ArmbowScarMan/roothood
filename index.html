@@ -2476,6 +2476,8 @@ html[data-ui="lek"][data-ui]:not([data-theme="light"]) #app{background:radial-gr
 .gpghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;border:2px solid rgba(0,0,0,.25);box-shadow:0 10px 26px rgba(0,0,0,.35);opacity:.92;display:grid;place-items:center;overflow:visible}.gpghost svg{position:absolute;inset:0}.gpghost b{position:absolute;top:100%;margin-top:4px;white-space:nowrap;font-size:12px;background:var(--ink);color:var(--bg);padding:2px 8px;border-radius:999px}
 .gppanel{transition:transform .18s ease,opacity .18s ease}.gppanel.gphide{transform:translateY(40px);opacity:0;pointer-events:none}
 .bugb{touch-action:none}.bugb.bugmv{transform:scale(1.12);box-shadow:0 8px 20px rgba(0,0,0,.35);opacity:1}
+.gp3d{position:absolute;inset:0;z-index:2;background:#CFE3EC}.gp3l{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:#14201a;font-weight:700}.gp3h{position:absolute;left:0;right:0;top:8px;margin:0;text-align:center;font-size:12px;color:#14201a;opacity:.75;pointer-events:none}
+:root[data-theme=dark] .gp3d{background:#22352B}:root[data-theme=dark] .gp3h,:root[data-theme=dark] .gp3l{color:#F3ECE1}
 .gpbar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:8px 12px}.gpbar::-webkit-scrollbar{display:none}
 .gpname{flex:none;width:130px;font-weight:700;border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:12px;padding:8px 10px;font-size:15px}
 .gpf{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:12px;padding:4px 8px;font-size:14px}.gpf input{width:54px;border:0;background:transparent;color:var(--ink);font-size:15px;text-align:center}
@@ -6041,7 +6043,8 @@ function indoor3d(THREE, M, p, ok, seed) {
   if (/Saintpaulia|Cyclamen|Begonia|Pelargonium|Primula|Hibiscus|Gerbera|Impatiens|Kalanchoe/i.test(nm)) for (let i = 0; i < 5; i++) add(new THREE.SphereGeometry(0.045, 6, 5), M(/Saintpaulia/.test(nm) ? '#7B52C9' : /Cyclamen|Begonia/.test(nm) ? '#E8508C' : '#E8452B'), (R() - 0.5) * 0.3, 0.72 + R() * 0.05, (R() - 0.5) * 0.3);
   return g;
 }
-function opt3d(p) { return look3d(p, opt3dBase(p)); }
+function opt3d(p) { const o = look3d(p, opt3dBase(p)); // Databasens blommånader och blomfärg går före gissningen från namnet
+  if (p.bloom_from && p.bloom_to) o.bm = gpMonthsOf(p); if ((p.bloom_color || []).length) { const c = gpColHex(p.bloom_color[0]); if (c) o.flower = c; } return o; }
 function stairs3d(f, THREE, M, add, FLH) {
   const n = 12, L = f.h, W = f.w, rot = -(f.rot || 0) * Math.PI / 180, g = new THREE.Group();
   for (let i = 0; i < n; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(W, FLH * (i + 1) / n, L / n), M('#C9B08A')); m.position.set(0, FLH * (i + 1) / n / 2, -L / 2 + L / n * (i + 0.5)); m.castShadow = true; m.receiveShadow = true; g.add(m); }
@@ -14583,7 +14586,64 @@ function gpSideSvg(fixed) {
   let lines = ''; for (let v = 0.5; v < maxH; v += 0.5) lines += `<path d="M0 ${maxH - v}H${W}" stroke="${fixed ? '#d8dccf' : 'var(--line)'}" stroke-width="1" stroke-dasharray="4 4" ${ns}/><text x="0.04" y="${maxH - v - 0.03}" font-size="${Math.max(0.08, H / 22)}" fill="${fixed ? '#7a8072' : 'var(--mut)'}">${String(v).replace('.', ',')} m</text>`;
   return { W, H, inner: `${lines}${s}<rect x="0" y="${maxH}" width="${W}" height="${ground}" fill="#7A5538"/>` };
 }
-function gpSide() { const G = GP(); G.side = !G.side; G.sel = null; G.info = false; const b = $('#gpsidebtn'); if (b) { b.classList.toggle('on', G.side); b.textContent = G.side ? 'Ovanifrån' : 'Höjdvy'; } gpDraw(); }
+// ---------- Höjdvy i 3D (samma växtmodeller som Mitt hem och rabattvyn) ----------
+const GP3 = { R: null, sc: null, cam: null, key: '', st: { az: 0, el: 0.22, dist: 6 }, ptr: new Map(), pd: 0, raf: 0, THREE: null, B: null, busy: false };
+async function gp3Load() { if (GP3.THREE) return GP3.THREE; GP3.THREE = (T3 && T3.THREE) || await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); return GP3.THREE; }
+function gp3Build(THREE) {
+  const G = GP(), D = G.data, Mt = D.meta, W = Mt.w, Dp = Mt.h, sc = new THREE.Scene(), mats = {};
+  const M = (col, o) => mats[col + JSON.stringify(o || {})] || (mats[col + JSON.stringify(o || {})] = new THREE.MeshStandardMaterial(Object.assign({ color: col, roughness: 0.85 }, o || {})));
+  const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+  sc.background = new THREE.Color(dark ? 0x22352B : 0xCFE3EC); sc.add(new THREE.HemisphereLight(0xffffff, 0x6B7A5A, 0.95));
+  let maxH = 0.3; D.objekt.forEach(o => { maxH = Math.max(maxH, (o.hojdCm || GP_OBJ_H[o.typ] || 40) / 100); });
+  const dl = new THREE.DirectionalLight(0xffffff, 1.1); dl.position.set(W * 0.3, maxH * 4 + 4, Dp * 2 + 4); sc.add(dl);
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(W * 4 + 20, Dp * 4 + 20), M('#7DA05A')); gr.rotation.x = -Math.PI / 2; gr.position.y = -0.002; sc.add(gr);
+  // Ritningens yta (ljus kant så man ser måtten)
+  const base = new THREE.Mesh(new THREE.BoxGeometry(W, 0.02, Dp), M('#8FB06A')); base.position.set(0, 0.01, 0); sc.add(base);
+  const SURFH = { gras: 0.025, grus: 0.03, trad: 0.08, jord: 0.1 };
+  const X = x => x - W / 2, Z = y => y - Dp / 2;
+  D.ytor.forEach((y, i) => { const c = (GP_SURF[y.typ] || GP_SURF.gras)[1], h = SURFH[y.typ] || 0.03, lift = 0.02 + i * 0.001; let geo;
+    if (y.form === 'rect') geo = new THREE.BoxGeometry(y.w, h, y.h); else { geo = new THREE.CylinderGeometry(0.5, 0.5, h, 40); }
+    const m = new THREE.Mesh(geo, M(c)); if (y.form !== 'rect') m.scale.set(y.w, 1, y.h); m.position.set(X(y.x), lift + h / 2, Z(y.y)); m.rotation.y = -(y.rot || 0) * Math.PI / 180; sc.add(m); });
+  const groundAt = (x, y) => { let top = 0.02; D.ytor.forEach((s2, i) => { const dx = x - s2.x, dy = y - s2.y, a = -(s2.rot || 0) * Math.PI / 180, lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
+    const inside = s2.form === 'rect' ? Math.abs(lx) <= s2.w / 2 && Math.abs(ly) <= s2.h / 2 : (lx * lx) / (s2.w * s2.w / 4) + (ly * ly) / (s2.h * s2.h / 4) <= 1; if (inside) top = Math.max(top, 0.02 + i * 0.001 + (SURFH[s2.typ] || 0.03)); }); return top; };
+  const sd = S.sunD, mm = S.mon3; S.sunD = null; S.mon3 = gpMonth();
+  try {
+    D.objekt.forEach(o => { const y0 = groundAt(o.x, o.y), rot = -(o.rot || 0) * Math.PI / 180;
+      if (o.typ === 'vaxt') { const pl = plantById(o.pid); if (!pl) return; try { const g = plant3d(pl, THREE, M, o.hojdCm, o.breddCm, Math.round(o.x * 977 + o.y * 131)); g.position.set(X(o.x), y0, Z(o.y)); g.rotation.y = rot; sc.add(g); } catch (e) { console.warn('plant3d', e); } return; }
+      const w = o.breddCm / 100, d = (o.djupCm || o.breddCm) / 100, h = (o.hojdCm || GP_OBJ_H[o.typ] || 40) / 100, g = new THREE.Group();
+      if (o.typ === 'tramp') { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 20), M('#BDB8AC')); m.scale.set(w, 1, d); m.position.y = 0.02; g.add(m); }
+      else if (o.typ === 'sten') { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 1), M('#A9A79F', { flatShading: true })); m.scale.set(w, h * 1.6, d); m.position.y = h * 0.3; g.add(m); }
+      else if (o.typ === 'staket') { const n = Math.max(2, Math.round(w / 0.12)); for (let k = 0; k < n; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.09, h, 0.025), M('#B88A58')); b.position.set(-w / 2 + (k + 0.5) * w / n, h / 2, 0); g.add(b); } [h * 0.25, h * 0.75].forEach(yy => { const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, 0.03), M('#8A6236')); r.position.set(0, yy, -0.03); g.add(r); }); }
+      else if (o.typ === 'banc') { const seat = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, d), M('#C08F5A')); seat.position.y = h; g.add(seat); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, h, 0.05), M('#8A6236')); l.position.set(a * (w / 2 - 0.06), h / 2, b * (d / 2 - 0.06)); g.add(l); }); const back = new THREE.Mesh(new THREE.BoxGeometry(w, 0.4, 0.04), M('#C08F5A')); back.position.set(0, h + 0.22, -d / 2 + 0.02); g.add(back); }
+      g.position.set(X(o.x), y0, Z(o.y)); g.rotation.y = rot; sc.add(g); });
+  } finally { S.sunD = sd; S.mon3 = mm; }
+  return { sc, maxH, W, Dp };
+}
+async function gp3Show() {
+  const G = GP(), wrap = $('#gpwrap'); if (!wrap || !G.side) return;
+  let box = $('#gp3d'); if (!box) { box = document.createElement('div'); box.id = 'gp3d'; box.className = 'gp3d'; box.innerHTML = '<p class="gp3l">Laddar 3D…</p>'; wrap.appendChild(box); }
+  let THREE; try { THREE = await gp3Load(); } catch (e) { box.innerHTML = '<p class="gp3l">3D kunde inte laddas. Kontrollera internet.</p>'; return; }
+  if (!G.side || !$('#gp3d')) return;
+  if (!GP3.R) { try { GP3.R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); } catch (e) { box.innerHTML = '<p class="gp3l">Telefonen kan inte visa 3D här.</p>'; return; }
+    GP3.R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); GP3.R.outputColorSpace = THREE.SRGBColorSpace; const cv = GP3.R.domElement; cv.style.cssText = 'width:100%;height:100%;display:block;touch-action:none';
+    cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (x) { } GP3.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (GP3.ptr.size === 2) { const [a, b] = [...GP3.ptr.values()]; GP3.pd = Math.hypot(a.x - b.x, a.y - b.y); } });
+    cv.addEventListener('pointermove', e => { const q = GP3.ptr.get(e.pointerId); if (!q) return; const dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY; const st = GP3.st;
+      if (GP3.ptr.size === 1) { st.az -= dx * 0.008; st.el += dy * 0.008; } else if (GP3.ptr.size === 2) { const [a, b] = [...GP3.ptr.values()], nd = Math.hypot(a.x - b.x, a.y - b.y); if (GP3.pd) st.dist *= GP3.pd / nd; GP3.pd = nd; } gp3Lim(); });
+    const up = e => { GP3.ptr.delete(e.pointerId); GP3.pd = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', e => { e.preventDefault(); GP3.st.dist *= e.deltaY > 0 ? 1.1 : 0.9; gp3Lim(); }, { passive: false }); }
+  const key = JSON.stringify([G.data.ytor, G.data.objekt, G.data.meta.w, G.data.meta.h, gpMonth(), document.documentElement.dataset.theme || '']);
+  if (key !== GP3.key) { GP3.key = key; if (GP3.sc) GP3.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    const B = gp3Build(THREE); GP3.sc = B.sc; GP3.B = B; if (!GP3.fresh) { const fv = 40 * Math.PI / 180, asp = Math.max(0.3, box.clientWidth / Math.max(1, box.clientHeight)); GP3.st.dist = Math.max((B.maxH * 1.4 + 0.3) / (2 * Math.tan(fv / 2)), (B.W * 1.02 + 0.2) / (2 * Math.tan(fv / 2) * asp), B.Dp * 1.2) + B.Dp * 0.35; GP3.st.az = 0; GP3.st.el = 0.22; GP3.fresh = true; } }
+  if (GP3.R.domElement.parentNode !== box) { box.innerHTML = ''; box.appendChild(GP3.R.domElement); box.insertAdjacentHTML('beforeend', '<p class="gp3h">Dra för att snurra · nyp för att zooma</p>'); }
+  if (!GP3.cam) GP3.cam = new THREE.PerspectiveCamera(40, 1, 0.05, 500);
+  cancelAnimationFrame(GP3.raf); const loop = () => { const bx = $('#gp3d'); if (!bx || !GP().side || !GP3.R.domElement.isConnected) return; const Wd = bx.clientWidth, Hh = bx.clientHeight;
+    if (Wd && Hh && (GP3.R.domElement.width !== Math.round(Wd * GP3.R.getPixelRatio()) || GP3.R.domElement.height !== Math.round(Hh * GP3.R.getPixelRatio()))) { GP3.R.setSize(Wd, Hh, false); GP3.cam.aspect = Wd / Hh; GP3.cam.updateProjectionMatrix(); }
+    const st = GP3.st, ty = GP3.B.maxH * 0.4; GP3.cam.position.set(Math.sin(st.az) * Math.cos(st.el) * st.dist, ty + Math.sin(st.el) * st.dist, Math.cos(st.az) * Math.cos(st.el) * st.dist); GP3.cam.lookAt(0, ty, 0); GP3.R.render(GP3.sc, GP3.cam); GP3.raf = requestAnimationFrame(loop); };
+  loop();
+}
+function gp3Lim() { const st = GP3.st; st.el = Math.max(0.03, Math.min(1.45, st.el)); st.dist = Math.max(0.6, Math.min(150, st.dist)); }
+function gp3Hide() { cancelAnimationFrame(GP3.raf); const b = $('#gp3d'); if (b) b.remove(); }
+function gpSide() { const G = GP(); G.side = !G.side; G.sel = null; G.info = false; GP3.fresh = false; const b = $('#gpsidebtn'); if (b) { b.classList.toggle('on', G.side); b.textContent = G.side ? 'Ovanifrån' : 'Höjdvy'; } gpDraw(); }
 // ---------- Växtlista och export ----------
 function gpCounts() { const c = new Map(); GP().data.objekt.filter(o => o.typ === 'vaxt').forEach(o => { const k = o.pid; const v = c.get(k) || { n: 0, namn: o.namn, latin: o.latin }; v.n++; c.set(k, v); }); return [...c.values()].sort((a, b) => b.n - a.n || String(a.namn).localeCompare(String(b.namn), 'sv')); }
 function gpListText() { const G = GP(), L = gpCounts(), M = G.data.meta; return `${G.name} (${String(M.w).replace('.', ',')} × ${String(M.h).replace('.', ',')} m)\n` + L.map(v => `${v.n} st ${v.namn}${v.latin ? ' (' + v.latin + ')' : ''}`).join('\n'); }
@@ -14604,6 +14664,7 @@ function gpExportSvg() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${W} ${H}" width="${Math.round(W * sc)}" height="${Math.round(H * sc)}">${gpDefs()}<rect x="${-pad}" y="${-pad}" width="${W}" height="${H}" fill="#F7F5EE"/><rect width="${M.w}" height="${M.h}" fill="#FFFFFF"/><path d="${grid}" stroke="#E2E5DA" stroke-width="0.01" fill="none"/><clipPath id="gpclipx"><rect width="${M.w}" height="${M.h}"/></clipPath><g clip-path="url(#gpclipx)">${ys}${os}</g><text x="0" y="${M.h + 0.35}" font-size="0.18" font-family="sans-serif" fill="#3d4636">${esc(G.name)} · ${String(M.w).replace('.', ',')} × ${String(M.h).replace('.', ',')} m · en ruta = 0,5 m · ${GP_MON[m]}</text></svg>`;
 }
 async function gpExport(kind) {
+  if (kind === 'png' && GP().side && GP3.R && $('#gp3d')) { GP3.R.render(GP3.sc, GP3.cam); const blob3 = await new Promise(ok => GP3.R.domElement.toBlob(ok, 'image/png')); if (blob3) { const nm = 'roothood-' + String(GP().name || 'ritning').toLowerCase().replace(/[^a-z0-9åäö]+/g, '-') + '-3d.png', file = new File([blob3], nm, { type: 'image/png' }); try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: GP().name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(blob3); a.download = nm; document.body.appendChild(a); a.click(); a.remove(); toast('Bilden är sparad'); return; } }
   const svg = gpExportSvg(), base = 'roothood-' + String(GP().name || 'ritning').toLowerCase().replace(/[^a-z0-9åäö]+/g, '-');
   let blob, name;
   if (kind === 'svg') { blob = new Blob([svg], { type: 'image/svg+xml' }); name = base + '.svg'; }
@@ -14882,7 +14943,8 @@ function gpDraw() {
   const svg = $('#gpsvg'), G = GP(); if (!svg || !G.data) return;
   if (G.z == null) return;
   const D = G.data, M = D.meta, z = G.z, ns = 'vector-effect="non-scaling-stroke"';
-  if (G.side) { const w = $('#gpwrap'), S2 = gpSideSvg(false), cw = w.clientWidth, ch = w.clientHeight, k = Math.min((cw - 28) / S2.W, (ch - 90) / S2.H), ox = (cw - S2.W * k) / 2, oy = Math.max(14, (ch - 70 - S2.H * k) / 2); svg.innerHTML = `${gpDefs()}<g transform="translate(${ox} ${oy}) scale(${k})">${S2.inner}</g>`; const mn = $('#gpmenu'); if (mn) { mn.hidden = true; mn.innerHTML = ''; } return; }
+  if (G.side) { svg.innerHTML = ''; const mn = $('#gpmenu'); if (mn) { mn.hidden = true; mn.innerHTML = ''; } { const bl = $('#gpbloom'); if (bl) bl.innerHTML = gpBloomText(); } gp3Show(); return; }
+  gp3Hide();
   let grid = ''; for (let i = 0; i <= M.w * 2; i++) grid += `M${i / 2} 0V${M.h}`; for (let j = 0; j <= M.h * 2; j++) grid += `M0 ${j / 2}H${M.w}`;
   const ys = D.ytor.map(s => { const st = GP_SURF[s.typ] || GP_SURF.gras, on = G.sel === s.id; return `<g data-k="y" data-id="${s.id}" transform="translate(${s.x} ${s.y}) rotate(${s.rot || 0})">${gpShape(s, `fill="${st[1]}" stroke="${st[2]}" stroke-width="2" ${ns}`)}${gpShape(s, `fill="url(#gp-p-${s.typ})" pointer-events="none"`)}${on ? gpShape(s, `fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="6 4" ${ns} pointer-events="none"`) : ''}${on ? `<circle data-k="h" data-id="${s.id}" cx="${s.w / 2}" cy="${s.h / 2}" r="${12 / z}" fill="#fff" stroke="var(--acc)" stroke-width="2.5" ${ns}/>` : ''}</g>`; }).join('');
   const mo = gpMonth(), os = D.objekt.slice().sort((a, b) => ((a.typ === 'vaxt') - (b.typ === 'vaxt')) || ((b.breddCm || 0) - (a.breddCm || 0))).map(o => { const on = G.sel === o.id, w = o.breddCm / 100, h = (o.djupCm || o.breddCm) / 100; return `<g data-k="o" data-id="${o.id}" transform="translate(${o.x} ${o.y}) rotate(${o.rot || 0})">${o.typ === 'vaxt' ? gpPlantSvg(o, mo) : gpObjSvg(o)}${on ? `<rect x="${-w / 2 - 0.04}" y="${-h / 2 - 0.04}" width="${w + 0.08}" height="${h + 0.08}" rx="0.05" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="6 4" ${ns} pointer-events="none"/>` : ''}<rect x="${-Math.max(w, 0.3) / 2}" y="${-Math.max(h, 0.3) / 2}" width="${Math.max(w, 0.3)}" height="${Math.max(h, 0.3)}" fill="transparent"/></g>`; }).join('');
@@ -15031,7 +15093,7 @@ function seasonV() {
 
 // ===== Uppdateringslogg =====
 const NEWS = [
-  ['Beta 0.517', '30 nov', ['Nyckelpigan går att flytta om den är i vägen. Håll fingret på den och dra dit du vill, så stannar den där', 'Moderering: i Rabattplaneraren kan du dra växter, ytor och möbler direkt ut på ritytan. Håll fingret på en rad en kort stund så lyfts den, dra upp så döljs menyn och släpp där den ska stå. Ett vanligt tryck lägger till som förut']],
+  ['Beta 0.517', '30 nov', ['Nyckelpigan går att flytta om den är i vägen. Håll fingret på den och dra dit du vill, så stannar den där', 'Växterna i 3D blommar nu i de månader och med den färg som står i växtdatabasen', 'Moderering: Höjdvyn i Rabattplaneraren visar rabatten i 3D framifrån med samma växter som i Mitt hem. Dra för att snurra, nyp för att zooma, och månadsreglaget visar vad som blommar', 'Moderering: i Rabattplaneraren kan du dra växter, ytor och möbler direkt ut på ritytan. Håll fingret på en rad en kort stund så lyfts den, dra upp så döljs menyn och släpp där den ska stå. Ett vanligt tryck lägger till som förut']],
   ['Beta 0.516', '30 nov', ['24 växtbilder är rättade så att varje sort ser ut som den ska, till exempel minimonstera Albo, gullranka, Monstera Thai Constellation, ampellilja, forsythia och ginst', 'Vaxblomma Tricolor och Krimson Queen är samma växt och är nu ihopslagna', 'Moderering: Rabattplaneraren är smidigare på mobil. Menyn fälls ihop när du lägger till något och har en Dölj-knapp, mallarna lägger växterna i naturliga grupper som får plats, inget ritas utanför rutan och månadsreglaget under ritytan visar hur många växter som blommar']],
   ['Beta 0.515', '30 nov', ['Växtbilderna har fått en mjuk bakgrund i stället för vitt. Välj mellan Salvia, Sand och Mossa under Inställningar → Utseende. Auto ger Sand i ljust läge och Mossa i mörkt', 'När du trycker på en växtbild för att se den stort syns den nu på samma bakgrund i stället för svart']],
   ['Beta 0.514', '30 nov', ['Växtbilderna har fått renare kanter utan det turkosa skenet', 'Ritar du med penna i Mitt hem ritar pennan, och fingret flyttar och zoomar. Handen kan vila på skärmen utan att något händer', 'Moderering: ny Rabattplanerare (test) under Appen. Ytor, möbler, växter i verklig storlek filtrerade på zon och ljus, årstidsreglage april–oktober, höjdvy, växtlista med kopiera och spara som bild, egen bakgrundsbild och fem mallar. Flera ritningar per person']],
