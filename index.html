@@ -2471,6 +2471,11 @@ html[data-ui="lek"][data-ui]:not([data-theme="light"]) #app{background:radial-gr
 .gpseason{position:static;display:flex;align-items:center;gap:8px;margin:6px 8px 0 64px;background:var(--surf);border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--ink);font-size:13px}.gpseason input{flex:1;min-width:60px;accent-color:var(--pri)}.gpsm{color:var(--mut);font-size:12px}.gpbloom{white-space:nowrap}
 .gpdock{margin-left:64px!important}.gphandle{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;border:0;background:none;color:var(--mut);font:inherit;font-size:13px;font-weight:700;padding:0 0 6px;cursor:pointer;position:relative}.gphandle i{position:absolute;top:-2px;left:50%;transform:translateX(-50%);width:40px;height:4px;border-radius:4px;background:var(--line)}.gphandle span{margin-top:6px}.gphandle svg,.gphandle .ph{margin-top:6px}
 #app:has(.gpfull) .toast{bottom:calc(170px + env(safe-area-inset-bottom,0))}
+.gpdd{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y}.gpchips .gpdd{touch-action:pan-x}
+.gplift{transform:scale(1.03);box-shadow:0 6px 18px rgba(0,0,0,.25);background:var(--soft)!important}
+.gpghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;border:2px solid rgba(0,0,0,.25);box-shadow:0 10px 26px rgba(0,0,0,.35);opacity:.92;display:grid;place-items:center;overflow:visible}.gpghost svg{position:absolute;inset:0}.gpghost b{position:absolute;top:100%;margin-top:4px;white-space:nowrap;font-size:12px;background:var(--ink);color:var(--bg);padding:2px 8px;border-radius:999px}
+.gppanel{transition:transform .18s ease,opacity .18s ease}.gppanel.gphide{transform:translateY(40px);opacity:0;pointer-events:none}
+.bugb{touch-action:none}.bugb.bugmv{transform:scale(1.12);box-shadow:0 8px 20px rgba(0,0,0,.35);opacity:1}
 .gpbar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:8px 12px}.gpbar::-webkit-scrollbar{display:none}
 .gpname{flex:none;width:130px;font-weight:700;border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:12px;padding:8px 10px;font-size:15px}
 .gpf{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:12px;padding:4px 8px;font-size:14px}.gpf input{width:54px;border:0;background:transparent;color:var(--ink);font-size:15px;text-align:center}
@@ -2526,7 +2531,7 @@ select.gpf{padding:8px 6px;width:auto;flex:none}.gpseg{flex:none;display:inline-
 <button data-t="me" onclick="navTap('me')" aria-label="Profil"><i class="ph ph-user-circle" style="font-size:22px"></i><span>Profil</span></button>
 </nav>
 <button id="fab" class="fab" onclick="openQAdd()" aria-label="Lägg till växt" hidden><i class="ph ph-plus" style="font-size:26px"></i></button>
-<button id="bugb" class="bugb" onclick="openFb()" aria-label="Rapportera fel eller ge förslag" title="Rapportera fel" hidden><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M13.2 5.2C12.4 3.4 11 2.4 9.4 2.2M18.8 5.2C19.6 3.4 21 2.4 22.6 2.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="9.2" cy="2.3" r="1.4" fill="currentColor"/><circle cx="22.8" cy="2.3" r="1.4" fill="currentColor"/><circle cx="16" cy="9" r="6" fill="#2A2422" stroke="rgba(255,255,255,.35)" stroke-width=".8"/><circle cx="16" cy="20.2" r="10.2" fill="#E5484D" stroke="#B8323A" stroke-width=".8"/><path d="M16 10.2V30.2" stroke="#2A2422" stroke-width="1.3"/><circle cx="10.8" cy="16.6" r="2.1" fill="#2A2422"/><circle cx="21.2" cy="16.6" r="2.1" fill="#2A2422"/><circle cx="9.6" cy="23" r="1.8" fill="#2A2422"/><circle cx="22.4" cy="23" r="1.8" fill="#2A2422"/><circle cx="13.4" cy="27" r="1.3" fill="#2A2422"/><circle cx="18.6" cy="27" r="1.3" fill="#2A2422"/><ellipse cx="11.4" cy="13.4" rx="2.2" ry="1.2" fill="#fff" opacity=".45" transform="rotate(-30 11.4 13.4)"/><circle cx="13.6" cy="7.6" r="1.6" fill="#fff"/><circle cx="18.4" cy="7.6" r="1.6" fill="#fff"/><circle cx="13.9" cy="7.9" r=".8" fill="#2A2422"/><circle cx="18.7" cy="7.9" r=".8" fill="#2A2422"/><circle cx="12.4" cy="10.4" r=".9" fill="#F49BA0" opacity=".85"/><circle cx="19.6" cy="10.4" r=".9" fill="#F49BA0" opacity=".85"/></svg></button>
+<button id="bugb" class="bugb" onclick="bugClick()" onpointerdown="bugDown(event)" onpointermove="bugMove(event)" onpointerup="bugUp(event)" onpointercancel="bugUp(event)" aria-label="Rapportera fel eller ge förslag" title="Rapportera fel" hidden><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M13.2 5.2C12.4 3.4 11 2.4 9.4 2.2M18.8 5.2C19.6 3.4 21 2.4 22.6 2.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="9.2" cy="2.3" r="1.4" fill="currentColor"/><circle cx="22.8" cy="2.3" r="1.4" fill="currentColor"/><circle cx="16" cy="9" r="6" fill="#2A2422" stroke="rgba(255,255,255,.35)" stroke-width=".8"/><circle cx="16" cy="20.2" r="10.2" fill="#E5484D" stroke="#B8323A" stroke-width=".8"/><path d="M16 10.2V30.2" stroke="#2A2422" stroke-width="1.3"/><circle cx="10.8" cy="16.6" r="2.1" fill="#2A2422"/><circle cx="21.2" cy="16.6" r="2.1" fill="#2A2422"/><circle cx="9.6" cy="23" r="1.8" fill="#2A2422"/><circle cx="22.4" cy="23" r="1.8" fill="#2A2422"/><circle cx="13.4" cy="27" r="1.3" fill="#2A2422"/><circle cx="18.6" cy="27" r="1.3" fill="#2A2422"/><ellipse cx="11.4" cy="13.4" rx="2.2" ry="1.2" fill="#fff" opacity=".45" transform="rotate(-30 11.4 13.4)"/><circle cx="13.6" cy="7.6" r="1.6" fill="#fff"/><circle cx="18.4" cy="7.6" r="1.6" fill="#fff"/><circle cx="13.9" cy="7.9" r=".8" fill="#2A2422"/><circle cx="18.7" cy="7.9" r=".8" fill="#2A2422"/><circle cx="12.4" cy="10.4" r=".9" fill="#F49BA0" opacity=".85"/><circle cx="19.6" cy="10.4" r=".9" fill="#F49BA0" opacity=".85"/></svg></button>
 <div id="ov"></div><div id="toast" class="toast" hidden role="status"></div>
 </div>
 <script>
@@ -8622,6 +8627,7 @@ function render() {
   requestAnimationFrame(rowCenter); requestAnimationFrame(uiIcons);
   HV = otherHome();
   { const fb = $('#fab'); if (fb) fb.hidden = true; }
+  bugPosApply();
   { const bb = $('#bugb'); if (bb) bb.hidden = !S.user || S.tool === 'chat' || S.tool === 'house' || !!S.modal || (S.newL && S.tab === 'comm' && !S.post); }
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
   document.getElementById('app').classList.toggle('nochat', S.tool === 'chat');
@@ -14533,11 +14539,11 @@ function gpPlantRows() {
   const { list, n } = gpPlantList(), M = GP().data.meta;
   if (!list.length) return `<p class="mut" style="margin:8px 4px;font-size:14px">Inga växter passar. Prova en annan zon eller ett annat ljusläge.</p>`;
   return list.map(([p, f]) => { const [h, w] = pSize(p), im = shelfSrc(p.id), mon = gpMonthsOf(p);
-    return `<button class="gprow" onclick="gpAddPlant(${p.id})"><span class="gpthumb">${im ? `<img src="${im}" alt="" loading="lazy">` : ic('ph-plant', 'currentColor', 20)}</span><span class="gprt"><b>${esc(p.swedish_name)}${f === 'okand' ? ' <small class="gpunk" title="Zon eller ljus saknas i databasen">?</small>' : ''}</b><small class="mut">Ø ${cmM(w)} · ${cmM(h)} hög${mon.length ? ' · blommar ' + MONTHS[mon[0] - 1] + (mon.length > 1 ? '–' + MONTHS[mon[mon.length - 1] - 1] : '') : ''}</small></span>${ic('ph-plus', 'currentColor', 18)}</button>`; }).join('') + (n > list.length ? `<p class="mut" style="margin:6px 4px;font-size:13px">Visar 60 av ${n}. Sök för att hitta fler.</p>` : '');
+    return `<button class="gprow gpdd" onpointerdown="gpDDDown(event,'vaxt',${p.id})" onclick="gpDDTap(()=>gpAddPlant(${p.id}))"><span class="gpthumb">${im ? `<img src="${im}" alt="" loading="lazy">` : ic('ph-plant', 'currentColor', 20)}</span><span class="gprt"><b>${esc(p.swedish_name)}${f === 'okand' ? ' <small class="gpunk" title="Zon eller ljus saknas i databasen">?</small>' : ''}</b><small class="mut">Ø ${cmM(w)} · ${cmM(h)} hög${mon.length ? ' · blommar ' + MONTHS[mon[0] - 1] + (mon.length > 1 ? '–' + MONTHS[mon[mon.length - 1] - 1] : '') : ''}</small></span>${ic('ph-plus', 'currentColor', 18)}</button>`; }).join('') + (n > list.length ? `<p class="mut" style="margin:6px 4px;font-size:13px">Visar 60 av ${n}. Sök för att hitta fler.</p>` : '');
 }
 function gpPq(v) { GP().pq = v; const el = $('#gpprows'); if (el) el.innerHTML = gpPlantRows(); }
-function gpAddPlant(pid) {
-  const G = GP(), p = plantById(pid); if (!p) return; const c = gpCenter(); gpPush();
+function gpAddPlant(pid, pos) {
+  const G = GP(), p = plantById(pid); if (!p) return; const c = pos || gpCenter(); gpPush();
   const o = gpPlantObj(p, c.x, c.y); G.data.objekt.push(o); G.sel = o.id; G.info = false; gpSaveSoon(); gpDraw(); gpRefreshBar(); gpFold();
 }
 function gpMonth() { const G = GP(); if (G.month == null) { const m = new Date().getMonth() + 1; G.month = m >= 4 && m <= 10 ? m : 6; } return G.month; }
@@ -14658,6 +14664,101 @@ function gpDrift(ps, bed, backAxis) {
 }
 function gpNarrow() { return innerWidth < 760; }
 function gpFold() { const G = GP(); if (gpNarrow() && G.open) { G.open = false; gpDock(); } }
+// ---------- Dra och släpp från menyn ----------
+// Finger/penna: håll 200 ms så lyfts saken. Drar man innan dess scrollar listan som vanligt. Mus: dra några pixlar.
+const GPDD = { st: null, tm: 0, last: 0 };
+const GP_LIFT = 36; // förhandsvisningen ligger så här många pixlar ovanför fingret
+function gpDDSize(kind, key) {
+  const G = GP(), z = G.z || 60;
+  if (kind === 'vaxt') { const p = plantById(key), w = p ? (pSize(p)[1] || 40) / 100 : 0.4; return [w * z, w * z, true]; }
+  if (kind === 'bygg') { const d = GP_OBJ[key]; return [d[1] / 100 * z, d[2] / 100 * z, key === 'tramp' || key === 'sten']; }
+  const sh = G.shape, w = sh === 'circle' ? 1.5 : 2, h = sh === 'circle' ? 1.5 : sh === 'blob' ? 1.5 : 1; return [w * z, h * z, sh !== 'rect'];
+}
+function gpDDDown(e, kind, key) {
+  if (e.button > 0) return; gpDDEnd(); const el = e.currentTarget;
+  const zone = (el.closest('.gpprows') || el.closest('.gpchips') || el).getBoundingClientRect();
+  GPDD.st = { zone, kind, key, el, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mouse: e.pointerType === 'mouse', lifted: false, hidden: false };
+  if (!GPDD.st.mouse) GPDD.tm = setTimeout(gpDDLift, 200);
+  addEventListener('pointermove', gpDDMove, { passive: false }); addEventListener('pointerup', gpDDUp); addEventListener('pointercancel', gpDDCancel);
+}
+function gpDDLift() {
+  const d = GPDD.st; if (!d || d.lifted) return; d.lifted = true; clearTimeout(GPDD.tm);
+  try { navigator.vibrate && navigator.vibrate(15); } catch (x) { }
+  d.el.classList.add('gplift');
+  const [w, h, round] = gpDDSize(d.kind, d.key), g = document.createElement('div'); g.className = 'gpghost';
+  const cw = Math.max(26, Math.min(320, w)), ch = Math.max(16, Math.min(320, h));
+  let inner = '';
+  if (d.kind === 'vaxt') { const p = plantById(d.key), o = p && gpPlantObj(p, 0, 0); inner = o ? `<svg viewBox="${-o.breddCm / 200} ${-o.breddCm / 200} ${o.breddCm / 100} ${o.breddCm / 100}" width="100%" height="100%">${gpPlantSvg(o, gpMonth())}</svg>` : ''; }
+  else if (d.kind === 'yta') { const c = GP_SURF[d.key]; g.style.background = c[1]; g.style.borderColor = c[2]; }
+  else { g.style.background = { tramp: '#BDB8AC', staket: '#B88A58', banc: '#C08F5A', sten: '#A9A79F' }[d.key]; }
+  g.innerHTML = inner + `<b>${esc(d.kind === 'vaxt' ? (plantById(d.key) || {}).swedish_name || '' : d.kind === 'yta' ? GP_SURF[d.key][0] : GP_OBJ[d.key][0])}</b>`;
+  g.style.width = cw + 'px'; g.style.height = ch + 'px'; g.style.borderRadius = round ? '50%' : '8px';
+  document.body.appendChild(g); d.ghost = g; d.gw = cw; d.gh = ch; gpDDPlace();
+}
+function gpDDPlace() { const d = GPDD.st; if (!d || !d.ghost) return; d.ghost.style.transform = `translate(${d.x - d.gw / 2}px, ${d.y - GP_LIFT - d.gh / 2}px)`; }
+function gpDDMove(e) {
+  const d = GPDD.st; if (!d || e.pointerId !== d.id) return; d.x = e.clientX; d.y = e.clientY;
+  const moved = Math.hypot(d.x - d.x0, d.y - d.y0);
+  if (!d.lifted) {
+    if (d.mouse) { if (moved > 6) gpDDLift(); else return; }
+    else { if (moved > 8) gpDDEnd(); return; } // fingret rörde sig innan 200 ms: det är en scroll
+  }
+  e.preventDefault(); gpDDPlace();
+  // Lämnar man menyn döljs den så hela ritytan syns
+  if (!d.hidden) { const z = d.zone; if (d.y < z.top - 4 || d.y > z.bottom + 4 || d.x < z.left - 4 || d.x > z.right + 4) { d.hidden = true; const pan = $('.gppanel'); if (pan) pan.classList.add('gphide'); } }
+}
+function gpDDUp(e) {
+  const d = GPDD.st; if (!d || e.pointerId !== d.id) return;
+  if (d.lifted) {
+    GPDD.last = Date.now(); const svg = $('#gpsvg'), r = svg && svg.getBoundingClientRect(), G = GP(), px = d.x, py = d.y - GP_LIFT;
+    if (r && !G.side && px >= r.left && px <= r.right && py >= r.top && py <= r.bottom) {
+      const sn = d.kind === 'yta' ? 4 : 20, M = G.data.meta, pos = { x: Math.max(0, Math.min(M.w, Math.round(((px - r.left - G.ox) / G.z) * sn) / sn)), y: Math.max(0, Math.min(M.h, Math.round(((py - r.top - G.oy) / G.z) * sn) / sn)) };
+      const k = d.kind, key = d.key; gpDDEnd(); if (gpNarrow()) G.open = false;
+      if (k === 'vaxt') gpAddPlant(key, pos); else if (k === 'yta') gpAddSurf(key, pos); else gpAddObj(key, pos);
+      gpDock(); return;
+    }
+    toast('Släpp på ritytan för att placera');
+  }
+  gpDDEnd();
+}
+function gpDDCancel(e) { const d = GPDD.st; if (d && e.pointerId === d.id) { if (d.lifted) GPDD.last = Date.now(); gpDDEnd(); } }
+function gpDDEnd() {
+  clearTimeout(GPDD.tm); const d = GPDD.st; GPDD.st = null;
+  removeEventListener('pointermove', gpDDMove); removeEventListener('pointerup', gpDDUp); removeEventListener('pointercancel', gpDDCancel);
+  if (!d) return; d.el.classList.remove('gplift'); if (d.ghost) d.ghost.remove(); const pan = $('.gppanel'); if (pan) pan.classList.remove('gphide');
+}
+function gpDDTap(fn) { if (Date.now() - GPDD.last < 450) return; fn(); }
+// Stoppar sidans scroll medan något dras (touchmove måste stoppas, pointer-händelser räcker inte i alla webbläsare)
+addEventListener('touchmove', e => { if (GPDD.st && GPDD.st.lifted) e.preventDefault(); }, { passive: false });
+addEventListener('contextmenu', e => { if (GPDD.st || BUGM.st) e.preventDefault(); });
+
+// ---------- Flyttbar nyckelpiga ----------
+const BUGM = { st: null, last: 0 };
+function bugPosApply() {
+  const b = $('#bugb'), app = $('#app'); if (!b || !app) return; const p = store.get('bugPos', null);
+  if (!p) { b.style.left = ''; b.style.top = ''; b.style.bottom = ''; return; }
+  const W = app.clientWidth, H = app.clientHeight, x = Math.max(4, Math.min(W - 46, p.x * W)), y = Math.max(4, Math.min(H - 46, p.y * H));
+  b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.bottom = 'auto';
+}
+function bugDown(e) {
+  if (e.button > 0) return; const b = $('#bugb'), r = b.getBoundingClientRect();
+  BUGM.st = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
+  try { b.setPointerCapture(e.pointerId); } catch (x) { }
+}
+function bugMove(e) {
+  const m = BUGM.st; if (!m || e.pointerId !== m.id) return;
+  if (!m.moved && Math.hypot(e.clientX - m.x0, e.clientY - m.y0) < 6) return;
+  if (!m.moved) { m.moved = true; try { navigator.vibrate && navigator.vibrate(10); } catch (x) { } $('#bugb').classList.add('bugmv'); }
+  e.preventDefault(); const app = $('#app').getBoundingClientRect(), b = $('#bugb');
+  const x = Math.max(4, Math.min(app.width - 46, e.clientX - app.left - m.dx)), y = Math.max(4, Math.min(app.height - 46, e.clientY - app.top - m.dy));
+  b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.bottom = 'auto'; m.x = x / app.width; m.y = y / app.height;
+}
+function bugUp(e) {
+  const m = BUGM.st; if (!m || e.pointerId !== m.id) return; BUGM.st = null; $('#bugb').classList.remove('bugmv');
+  if (m.moved) { BUGM.last = Date.now(); store.set('bugPos', { x: m.x, y: m.y }); }
+}
+function bugClick() { if (Date.now() - BUGM.last < 400) return; openFb(); }
+addEventListener('resize', bugPosApply);
 function gpTplBuild(t) {
   const D = gpNewData(); D.meta.w = t.w; D.meta.h = t.h; D.meta.ljus = t.ljus;
   const surf = (typ, x, y, w, h, form) => ({ id: 'y' + gpUid(), typ, form: form || 'rect', x, y, w, h, rot: 0, seed: Math.floor(Math.random() * 1000) });
@@ -14704,8 +14805,8 @@ function gpEditV() {
 function gpDockV() {
   const G = GP(), tabs = [['ytor', 'Ytor'], ['vaxter', 'Växter'], ['bygg', 'Möbler/Bygg'], ['mallar', 'Mallar']];
   let body = '';
-  if (G.tab === 'ytor') body = `<div class="gpchips">${Object.entries(GP_SHAPE).map(([k, n]) => `<button class="${G.shape === k ? 'on' : ''}" onclick="GP().shape='${k}';gpDock()">${n}</button>`).join('')}</div><div class="gpchips">${Object.entries(GP_SURF).map(([k, v]) => `<button class="gpsw" onclick="gpAddSurf('${k}')"><i style="background:${v[1]};border-color:${v[2]}"></i>${v[0]}</button>`).join('')}</div><div class="gpchips">${G.data.meta.bg ? `<label class="gpbgop">Bakgrund <input type="range" min="0.1" max="0.9" step="0.05" value="${G.data.meta.bg.op}" oninput="gpBgOp(this.value)" aria-label="Hur synlig bakgrundsbilden är"></label><button onclick="gpBgPick()">Byt bild</button><button onclick="gpBgDel()">Ta bort bild</button>` : `<button onclick="gpBgPick()">${ic('ph-image', 'currentColor', 16)} Lägg en egen bild eller karta under</button>`}</div>`;
-  else if (G.tab === 'bygg') body = `<div class="gpchips">${Object.entries(GP_OBJ).map(([k, v]) => `<button onclick="gpAddObj('${k}')">${v[0]}</button>`).join('')}</div>`;
+  if (G.tab === 'ytor') body = `<div class="gpchips">${Object.entries(GP_SHAPE).map(([k, n]) => `<button class="${G.shape === k ? 'on' : ''}" onclick="GP().shape='${k}';gpDock()">${n}</button>`).join('')}</div><div class="gpchips">${Object.entries(GP_SURF).map(([k, v]) => `<button class="gpsw gpdd" onpointerdown="gpDDDown(event,'yta','${k}')" onclick="gpDDTap(()=>gpAddSurf('${k}'))"><i style="background:${v[1]};border-color:${v[2]}"></i>${v[0]}</button>`).join('')}</div><div class="gpchips">${G.data.meta.bg ? `<label class="gpbgop">Bakgrund <input type="range" min="0.1" max="0.9" step="0.05" value="${G.data.meta.bg.op}" oninput="gpBgOp(this.value)" aria-label="Hur synlig bakgrundsbilden är"></label><button onclick="gpBgPick()">Byt bild</button><button onclick="gpBgDel()">Ta bort bild</button>` : `<button onclick="gpBgPick()">${ic('ph-image', 'currentColor', 16)} Lägg en egen bild eller karta under</button>`}</div>`;
+  else if (G.tab === 'bygg') body = `<div class="gpchips">${Object.entries(GP_OBJ).map(([k, v]) => `<button class="gpdd" onpointerdown="gpDDDown(event,'bygg','${k}')" onclick="gpDDTap(()=>gpAddObj('${k}'))">${v[0]}</button>`).join('')}</div>`;
   else if (G.tab === 'vaxter') { const M = G.data.meta; body = `<input type="search" class="gpsearch" placeholder="Sök växt" value="${esc(G.pq || '')}" oninput="gpPq(this.value)"><p class="mut" style="margin:4px 4px 6px;font-size:12px">${M.zon || M.ljus ? 'Visar växter för ' + [M.zon ? 'zon ' + M.zon : '', M.ljus ? { sol: 'sol', halv: 'halvskugga', skugga: 'skugga' }[M.ljus] : ''].filter(Boolean).join(' och ') + '. ? = uppgift saknas.' : 'Välj zon och ljus i topplisten så visas bara växter som passar.'} Växten ritas i fullvuxen storlek.</p><div class="gpprows" id="gpprows">${gpPlantRows()}</div>`; }
   else body = `<div class="gptpls">${GP_TPL.map(t => `<button onclick="gpTpl('${t.k}')"><b>${esc(t.n)}</b><small class="mut">${esc(t.d)}</small></button>`).join('')}</div>`;
   return `<div class="gptabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" class="${G.tab === k && G.open ? 'on' : ''}" aria-selected="${G.tab === k && G.open}" onclick="gpTab('${k}')">${n}</button>`).join('')}</div>${G.open ? `<div class="gppanel"><button class="gphandle" onclick="GP().open=false;gpDock()" aria-label="Dölj menyn"><i></i><span>Dölj</span>${ic('ph-caret-down', 'currentColor', 16)}</button>${body}</div>` : ''}`;
@@ -14723,13 +14824,13 @@ function gpMeta(k, v) {
 }
 // ---------- Lägga till ----------
 function gpCenter() { const G = GP(), w = $('#gpwrap'); const cw = w ? w.clientWidth : 300, ch = w ? w.clientHeight : 300; const n = G.data.ytor.length + G.data.objekt.length; return { x: Math.round(((cw / 2 - G.ox) / G.z + (n % 5) * 0.25) * 4) / 4, y: Math.round(((ch / 2 - G.oy) / G.z + (n % 5) * 0.25) * 4) / 4 }; }
-function gpAddSurf(t) {
-  const G = GP(), c = gpCenter(), sh = G.shape; gpPush();
+function gpAddSurf(t, pos) {
+  const G = GP(), c = pos || gpCenter(), sh = G.shape; gpPush();
   const it = { id: 'y' + gpUid(), typ: t, form: sh, x: c.x, y: c.y, w: sh === 'circle' ? 1.5 : 2, h: sh === 'circle' ? 1.5 : sh === 'blob' ? 1.5 : 1, rot: 0, seed: Math.floor(Math.random() * 1000) };
   G.data.ytor.push(it); G.sel = it.id; G.info = false; gpSaveSoon(); gpDraw(); gpRefreshBar(); gpFold();
 }
-function gpAddObj(t) {
-  const G = GP(), c = gpCenter(), d = GP_OBJ[t]; gpPush();
+function gpAddObj(t, pos) {
+  const G = GP(), c = pos || gpCenter(), d = GP_OBJ[t]; gpPush();
   const it = { id: 'o' + gpUid(), typ: t, x: c.x, y: c.y, breddCm: d[1], djupCm: d[2], hojdCm: GP_OBJ_H[t], rot: 0, seed: Math.floor(Math.random() * 1000) };
   G.data.objekt.push(it); G.sel = it.id; G.info = false; gpSaveSoon(); gpDraw(); gpRefreshBar(); gpFold();
 }
@@ -14930,6 +15031,7 @@ function seasonV() {
 
 // ===== Uppdateringslogg =====
 const NEWS = [
+  ['Beta 0.517', '30 nov', ['Nyckelpigan går att flytta om den är i vägen. Håll fingret på den och dra dit du vill, så stannar den där', 'Moderering: i Rabattplaneraren kan du dra växter, ytor och möbler direkt ut på ritytan. Håll fingret på en rad en kort stund så lyfts den, dra upp så döljs menyn och släpp där den ska stå. Ett vanligt tryck lägger till som förut']],
   ['Beta 0.516', '30 nov', ['24 växtbilder är rättade så att varje sort ser ut som den ska, till exempel minimonstera Albo, gullranka, Monstera Thai Constellation, ampellilja, forsythia och ginst', 'Vaxblomma Tricolor och Krimson Queen är samma växt och är nu ihopslagna', 'Moderering: Rabattplaneraren är smidigare på mobil. Menyn fälls ihop när du lägger till något och har en Dölj-knapp, mallarna lägger växterna i naturliga grupper som får plats, inget ritas utanför rutan och månadsreglaget under ritytan visar hur många växter som blommar']],
   ['Beta 0.515', '30 nov', ['Växtbilderna har fått en mjuk bakgrund i stället för vitt. Välj mellan Salvia, Sand och Mossa under Inställningar → Utseende. Auto ger Sand i ljust läge och Mossa i mörkt', 'När du trycker på en växtbild för att se den stort syns den nu på samma bakgrund i stället för svart']],
   ['Beta 0.514', '30 nov', ['Växtbilderna har fått renare kanter utan det turkosa skenet', 'Ritar du med penna i Mitt hem ritar pennan, och fingret flyttar och zoomar. Handen kan vila på skärmen utan att något händer', 'Moderering: ny Rabattplanerare (test) under Appen. Ytor, möbler, växter i verklig storlek filtrerade på zon och ljus, årstidsreglage april–oktober, höjdvy, växtlista med kopiera och spara som bild, egen bakgrundsbild och fem mallar. Flera ritningar per person']],
@@ -18023,7 +18125,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.516';
+const APP_VERSION = 'Beta 0.517';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
