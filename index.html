@@ -4205,7 +4205,7 @@ function zonePickV() {
 async function loadHome() { if (!S.user) return; loadAddr(); syncHarvest(); checkZone(); checkNames(); loadSitTasks(); loadFavs(); loadWishes(); loadRole().then(() => { if (!S.tool && !S.modal) render(); }); try { const h = await api.getHome(); if (Array.isArray(h)) { S.home = h; S.hplan = {}; } else { S.home = (h && h.rooms) || []; S.hplan = (h && h.plan) || {}; if (h && Array.isArray(h.layout)) { S.layout = h.layout; store.set('homeLayout', h.layout); } } } catch (e) { S.home = []; S.hplan = {}; S.homeErr = e.message; } S.homeLoaded = true; await loadPets(); render(); loadNotifs(); if (!S.notifT) S.notifT = setInterval(() => { if (document.visibilityState === 'visible' && S.user) loadNotifs(); }, 90000); }
 // Ett tryck från Hem: rakt in i rabattplaneringen i ritningen
 function openBedPlan() {
-  if (needPro()) return; openHouse(); S.hmode = 'adv';
+  if (needPro()) return; if (gpNewDefault()) { openGPlan(); return; } openHouse(); S.hmode = 'adv';
   const beds = planAreas().filter(a => ['bed', 'veg'].includes(a.t));
   if (beds.length) { const P = PL(); P.bedId = beds[beds.length - 1].id; P.bnew = false; S.focusBed = P.bedId; S.hview = '3d'; render(); return; }
   S.hview = 'plan'; render(); setTimeout(() => { if (S.tool === 'house') planMode('bed'); }, 60);
@@ -4220,7 +4220,9 @@ function compassSvg(dirs, size) {
 function plantsIn(id) { return S.mine.filter(m => (m.details || {}).room === id); }
 // ===== Mitt hem: enkelt läge. En guide med en fråga per skärm, och en översikt med rumskort. =====
 const hMode = () => S.hmode || store.get('hmode', 'simple');
-function setHMode(m, view) { if (S.walk) { S.walk = false; if (T3) T3.walk = null; } S.hmode = m; store.set('hmode', m); if (view) S.hview = view; S.wz = null; S.room = null; render(); $('#main').scrollTop = 0; }
+function gpNewDefault() { return isMod() && !store.get('gpClassic', false); }
+function gpUseClassic(on) { store.set('gpClassic', !!on); if (on) { openHouse(); setHMode('adv', 'plan'); toast('Klassiskt läge. Tryck Nya ritläget för att byta tillbaka'); } else { if (S.hmode === 'adv') { S.hmode = 'simple'; store.set('hmode', 'simple'); } openGPlan(); } }
+function setHMode(m, view) { if (m === 'adv' && gpNewDefault()) { openGPlan(); return; } if (S.walk) { S.walk = false; if (T3) T3.walk = null; } S.hmode = m; store.set('hmode', m); if (view) S.hview = view; S.wz = null; S.room = null; render(); $('#main').scrollTop = 0; }
 const WZ_ROOMS = ['Vardagsrum', 'Kök', 'Sovrum', 'Badrum', 'Balkong', 'Trädgård', 'Hall'];
 const WZ_SIZE = { Vardagsrum: [5, 4], Kök: [3.5, 3], Sovrum: [3.5, 3.5], Badrum: [2.5, 2], Hall: [2, 3], Arbetsrum: [3, 3] };
 const WZ_LIGHT = [['Mörkt', 'Långt från fönstret', 'ph-circle'], ['Halvljust', 'Nära fönstret, ingen direkt sol', 'ph-circle-half'], ['Mycket ljust', 'Sol rakt in flera timmar', 'ph-sun']];
@@ -4403,7 +4405,7 @@ function houseV() {
   const noRoom = S.mine.filter(m => !roomOf(m));
   const hv = S.hview === '3d' ? '3d' : 'plan'; if (hv !== '3d' && S.walk) { S.walk = false; if (T3) T3.walk = null; }
   const seg = `<div class="seg2 hseg">${[['plan', 'Ritning'], ['3d', '3D']].map(([k, n]) => `<button class="${hv === k ? 'on' : ''}" onclick="setHView('${k}')">${n}</button>`).join('')}</div>`;
-  const advTop = topbar(hv === '3d' ? 'Huset i 3D' : 'Planritning', "setHMode('simple')", `<button class="btn sm line hvbtn${hvSet().hide.length || !hvSet().names ? ' on' : ''}" onclick="openModal('hvis')" aria-label="Visa eller dölj växter och namn">${ic(hvSet().hide.length || !hvSet().names ? 'ph-eye-slash' : 'ph-eye', 'currentColor', 16)} Visa</button><button class="btn sm" onclick="setHMode('simple')">Klar</button>`);
+  const advTop = topbar(hv === '3d' ? 'Huset i 3D' : 'Planritning', "setHMode('simple')", `${isMod() ? `<button class="btn sm line" onclick="gpUseClassic(false)" title="Byt till nya ritläget">Nya ritläget</button>` : ''}<button class="btn sm line hvbtn${hvSet().hide.length || !hvSet().names ? ' on' : ''}" onclick="openModal('hvis')" aria-label="Visa eller dölj växter och namn">${ic(hvSet().hide.length || !hvSet().names ? 'ph-eye-slash' : 'ph-eye', 'currentColor', 16)} Visa</button><button class="btn sm" onclick="setHMode('simple')">Klar</button>`);
   if (hv === 'plan') return `${advTop}${seg}${planV()}`;
   if (hv === '3d') return `${advTop}${seg}${view3dV()}`;
   return `${topbar('Mitt hem', 'closeTool()')}${seg}
@@ -14978,9 +14980,9 @@ async function gpImpRun() {
 function gpV() { return GP().view === 'edit' ? gpEditV() : gpListV(); }
 function gpListV() {
   const G = GP(), L = G.list;
-  return `${topbar('Rabattplanerare', 'navBack()')}<div class="pad"><div class="setcard" style="margin-top:6px"><b>Testversion</b><p class="mut" style="margin:4px 0 0">Ett nytt, enklare ritverktyg. Bara moderatorer ser det, tills vi har testat klart.</p></div>
+  return `${topbar('Rita hus och trädgård', 'navBack()')}<div class="pad"><div class="setcard" style="margin-top:6px"><b>Nya ritläget</b><p class="mut" style="margin:4px 0 8px">Det här är nu det vanliga ritläget när du ritar i Mitt hem. Bara moderatorer har bytet än, tills vi har testat klart. Den gamla ritningen i Mitt hem finns kvar och ändras inte.</p><button class="btn sm line" onclick="gpUseClassic(true)">${ic('ph-clock-counter-clockwise', 'currentColor', 16)} Klassiskt läge</button></div>
   <div style="display:flex;gap:8px;margin:12px 0"><button class="btn" style="flex:1" onclick="gpCreate()">${ic('ph-plus', 'currentColor', 18)} Ny ritning</button><button class="btn line" style="flex:1" onclick="gpImpOpen()">${ic('ph-house-line', 'currentColor', 18)} Hämta från Mitt hem</button></div>
-  ${L == null ? '<p class="mut">Hämtar…</p>' : !L.length ? '<p class="mut">Du har inga ritningar än. Tryck på Ny ritning.</p>' : `<div class="nlist">${L.map(p => `<div class="nrow"><button class="grow" style="all:unset;cursor:pointer;flex:1" onclick="gpOpen('${p.id}')"><b>${esc(p.name)}</b><small class="mut" style="display:block">Ändrad ${esc(String(p.updated_at || '').slice(0, 10))}</small></button><button class="circ" aria-label="Ta bort ritningen" onclick="gpDelPlan('${p.id}')">${ic('ph-trash', 'currentColor', 18)}</button></div>`).join('')}</div>`}</div>`;
+  ${L == null ? '<p class="mut">Hämtar…</p>' : !L.length ? `<p class="mut">${gpImpSources().length ? 'Du har inga ritningar här än. Tryck på Hämta från Mitt hem så får du med det du redan ritat, eller börja med Ny ritning.' : 'Du har inga ritningar än. Tryck på Ny ritning.'}</p>` : `<div class="nlist">${L.map(p => `<div class="nrow"><button class="grow" style="all:unset;cursor:pointer;flex:1" onclick="gpOpen('${p.id}')"><b>${esc(p.name)}</b><small class="mut" style="display:block">Ändrad ${esc(String(p.updated_at || '').slice(0, 10))}</small></button><button class="circ" aria-label="Ta bort ritningen" onclick="gpDelPlan('${p.id}')">${ic('ph-trash', 'currentColor', 18)}</button></div>`).join('')}</div>`}</div>`;
 }
 function gpEditV() {
   const G = GP(), M = G.data.meta, zs = [1, 2, 3, 4, 5, 6, 7, 8], lj = [['sol', 'ph-sun', 'Sol'], ['halv', 'ph-cloud-sun', 'Halvskugga'], ['skugga', 'ph-cloud', 'Skugga']];
@@ -15448,6 +15450,7 @@ function seasonV() {
 
 // ===== Uppdateringslogg =====
 const NEWS = [
+  ['Beta 0.523', '30 nov', ['Moderering: nya ritläget är nu det vanliga för moderatorer. Rita planritning och Visa huset i 3D i Mitt hem öppnar den nya Rabattplaneraren. Det gamla finns kvar under knappen Klassiskt läge, och därifrån kommer du tillbaka med Nya ritläget']],
   ['Beta 0.522', '30 nov', ['Moderering: satellitkartan syns nu också på marken i Höjdvyn i Rabattplaneraren, på alla flikar. Gräsmattor och andra ytor är lite genomskinliga så att kartan syns igenom', 'Moderering: Rabattplaneraren är kopplad till Min samling. Under Växter finns Mina växter, där du kan dra in dina egna växter. När du hämtar från Mitt hem följer växterna du placerat där med, inne på rätt våning och ute i trädgården. Tryck på i-knappen på en sådan växt för att öppna den i Min samling']],
   ['Beta 0.521', '30 nov', ['Moderering: Höjdvyn i Rabattplaneraren visar solen och skuggorna. Välj klockslag med reglaget längst ner, och månad med säsongsreglaget. Med karta kan du också hämta markhöjd från Lantmäteriet under Ytor, så följer marken backarna i 3D. Markhöjder från Mitt hem följer med när du hämtar trädgården', 'Moderering: satellitkartan i Rabattplaneraren syns nu i hela rutan och inte bara inne i ritningen. Rutnätet är svagare över kartan']],
   ['Beta 0.520', '30 nov', ['Moderering: Rabattplaneraren kan visa en satellitkarta under ritningen, i Gård- och Rabatt-läget. Hämta kartan från Mitt hem eller sök på en adress. Kartan har rätt skala och vrids efter norrpilen. Under Ytor kan du ändra hur synlig den är och flytta den så den passar']],
@@ -18547,7 +18550,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.522';
+const APP_VERSION = 'Beta 0.523';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
