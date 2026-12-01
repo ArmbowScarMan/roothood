@@ -2558,6 +2558,7 @@ body.talon{overflow:hidden}
 .talqr svg{display:block;width:100%;height:auto}
 .talurl{font-family:'Montserrat',Arial,sans-serif;font-weight:700;font-size:clamp(18px,2.6vw,32px);color:#1F4D3A;margin:0 0 14px;word-break:break-all}
 .talbar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(20,40,32,.88);color:#F2ECE2}
+.talbar{transition:opacity .4s}.talbar.idle{opacity:0;pointer-events:none}
 .talbar button{background:transparent;border:0;color:inherit;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;cursor:pointer}
 .talbar button.on{background:rgba(255,255,255,.16)}
 .talbar button:disabled{opacity:.3}
@@ -15669,8 +15670,10 @@ const TAL = [
   { e: 'Källor 2 av 2', t: 'Kartor, verktyg och typsnitt', src: 1, b: ['<b>OpenStreetMap</b>: kartdata (ODbL)', '<b>Esri World Imagery</b>: satellitbilder', '<b>Nominatim och Photon</b>: adress- och ortssökning', '<b>Pl@ntNet</b>: artigenkänning från bild', '<b>Three.js</b>: 3D (MIT)', '<b>Phosphor Icons</b>: ikoner (MIT)', '<b>Google Fonts</b>: Montserrat och Plus Jakarta Sans (OFL)', '<b>Användarnas egna bilder</b>: tillhör användarna', '<b>Växtdatabasen</b>: texter sammanställda inom projektet'], n: 'Växtdatabasens texter är sammanställda inom projektet.' },
   { d: 1, cover: 1, e: 'Tack för att ni lyssnade', t: 'Frågor?', l: 'armbowscarman.github.io/roothood', n: 'Öppna för frågor.' },
 ];
-let talI = store.get('talI', 0), talNotes = false, talMenu = false;
-function talEl() { let d = document.getElementById('talov'); if (!d) { d = document.createElement('div'); d.id = 'talov'; d.hidden = true; document.body.appendChild(d); talTouch(d); } return d; }
+let talI = store.get('talI', 0), talNotes = false, talMenu = false, talIdle = false, talIdleT = null;
+// Rent läge: knappraden tonas bort efter några sekunder och kommer tillbaka när man rör musen eller trycker på skärmen
+function talPoke() { talIdle = false; const b = document.querySelector('#talov .talbar'); if (b) b.classList.remove('idle'); clearTimeout(talIdleT); talIdleT = setTimeout(() => { if (talMenu) return talPoke(); const o = document.getElementById('talov'); if (!o || o.hidden) return; talIdle = true; const bb = o.querySelector('.talbar'); if (bb) bb.classList.add('idle'); }, 3500); }
+function talEl() { let d = document.getElementById('talov'); if (!d) { d = document.createElement('div'); d.id = 'talov'; d.hidden = true; document.body.appendChild(d); talTouch(d); ['pointermove', 'pointerdown', 'touchstart', 'keydown'].forEach(ev => d.addEventListener(ev, talPoke, { passive: true })); } return d; }
 function talSlide(s) {
   const cards = s.c ? `<div class="talcards">${s.c.map(([t, x]) => `<div class="talcard"><h3>${t}</h3><p>${x}</p></div>`).join('')}</div>` : '';
   const list = s.b ? `<${s.ol ? 'ol' : 'ul'} class="tallist${s.src ? ' talsrc' : ''}">${s.b.map(x => `<li>${x}</li>`).join('')}</${s.ol ? 'ol' : 'ul'}>` : '';
@@ -15684,15 +15687,15 @@ function talDraw() {
   d.innerHTML = `${talSlide(s)}
   ${talNotes ? `<div class="talnotes"><b>Anteckningar</b><p>${s.n || ''}</p></div>` : ''}
   ${talMenu ? `<div class="talmenu"><div class="talmh"><b>Hoppa till bild</b><button onclick="talMenu=false;talDraw()" aria-label="Stäng">×</button></div>${TAL.map((x, i) => `<button class="${i === talI ? 'on' : ''}" onclick="talTo(${i});talMenu=false;talDraw()"><span>${i + 1}</span>${x.t}${x.go ? ' <em style="color:#8a8270;font-style:normal;font-size:13px">· visa i appen</em>' : ''}</button>`).join('')}</div>` : ''}
-  <div class="talbar"><button onclick="talClose()" aria-label="Stäng presentationen">${ic('ph-x', 'currentColor', 20)}</button><button onclick="talMenu=!talMenu;talDraw()" aria-label="Innehåll">${ic('ph-list', 'currentColor', 20)}</button><button class="${talNotes ? 'on' : ''}" onclick="talNotes=!talNotes;talDraw()" aria-label="Anteckningar">${ic('ph-note', 'currentColor', 20)}</button>
+  <div class="talbar${talIdle ? ' idle' : ''}"><button onclick="talClose()" aria-label="Stäng presentationen">${ic('ph-x', 'currentColor', 20)}</button><button onclick="talMenu=!talMenu;talDraw()" aria-label="Innehåll">${ic('ph-list', 'currentColor', 20)}</button><button class="${talNotes ? 'on' : ''}" onclick="talNotes=!talNotes;talDraw()" aria-label="Anteckningar">${ic('ph-note', 'currentColor', 20)}</button>
   <span class="talnum">${talI + 1} / ${TAL.length}</span>
   <button onclick="talStep(-1)" aria-label="Föregående" ${talI ? '' : 'disabled'}>${ic('ph-caret-left', 'currentColor', 22)}</button><button onclick="talStep(1)" aria-label="Nästa" ${talI < TAL.length - 1 ? '' : 'disabled'}>${ic('ph-caret-right', 'currentColor', 22)}</button></div>`;
   iconize(d);
 }
 function talTo(i) { talI = Math.max(0, Math.min(TAL.length - 1, i)); store.set('talI', talI); }
 function talStep(k) { const o = talI; talTo(talI + k); if (o !== talI) talDraw(); }
-function talOpen(i) { if (!isAdmin()) return; if (i != null) talTo(i); talBackPill(false); store.set('talBack', false); const d = talEl(); d.hidden = false; document.body.classList.add('talon'); talDraw(); }
-function talClose() { const d = talEl(); d.hidden = true; document.body.classList.remove('talon'); talMenu = false; if (GP3.paused && S.tool === 'gplan' && GP().side) { GP3.paused = false; gp3Show(); } }
+function talOpen(i) { if (!isAdmin()) return; if (i != null) talTo(i); talBackPill(false); store.set('talBack', false); const d = talEl(); d.hidden = false; document.body.classList.add('talon'); talDraw(); talPoke(); }
+function talClose() { clearTimeout(talIdleT); const d = talEl(); d.hidden = true; document.body.classList.remove('talon'); talMenu = false; if (GP3.paused && S.tool === 'gplan' && GP().side) { GP3.paused = false; gp3Show(); } }
 function talPillSync() {
   if (!document.getElementById('talback') && store.get('talBack') && isAdmin()) { const o = document.getElementById('talov'); if (!o || o.hidden) talBackPill(true); }
   const b = document.getElementById('talback'); if (!b) return;
@@ -15705,9 +15708,10 @@ async function talGo(k) { const g = TAL_GO[k]; if (!g) return; talClose(); if (k
 function talReturn() { S.modal = null; try { stopLight(); } catch (e) { } if (S.tool === 'gplan' && GP().view === 'edit') { try { gpFlush(); } catch (e) { } } render(); talOpen(); }
 function talBackPill(on) { let b = document.getElementById('talback'); if (!on) { if (b) b.remove(); return; } if (!b) { b = document.createElement('button'); b.id = 'talback'; b.onclick = talReturn; document.body.appendChild(b); } b.innerHTML = `${ic('ph-arrow-u-up-left', 'currentColor', 18)} Tillbaka till presentationen`; iconize(b); talPillSync(); }
 function talTouch(d) { let x0 = null, y0 = null; d.addEventListener('touchstart', e => { if (e.target.closest('.talmenu,.talnotes,.talbar')) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true }); d.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) talStep(dx < 0 ? 1 : -1); }, { passive: true }); }
-document.addEventListener('keydown', e => { const d = document.getElementById('talov'); if (!d || d.hidden) return; const k = e.key; if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(k) && !(k === 'Enter' && e.target.closest && e.target.closest('button'))) { e.preventDefault(); talStep(1); } else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); talStep(-1); } else if (k === 'Escape') { if (talMenu) { talMenu = false; talDraw(); } else talClose(); } });
+document.addEventListener('keydown', e => { const d = document.getElementById('talov'); if (!d || d.hidden) return; talPoke(); const k = e.key; if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(k) && !(k === 'Enter' && e.target.closest && e.target.closest('button'))) { e.preventDefault(); talStep(1); } else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); talStep(-1); } else if (k === 'Escape') { if (talMenu) { talMenu = false; talDraw(); } else talClose(); } });
 
 const NEWS = [
+  ['Beta 0.536', '1 dec', ['Moderering: Presentationen har ett rent läge: knappraden tonas bort efter några sekunder så att publiken bara ser bilden, och kommer tillbaka när du rör musen eller trycker på skärmen.']],
   ['Beta 0.535', '1 dec', ['Moderering: Rita & planera: i 3D döljs menyn längst ner så att modellen får mer plats. Himlen och ljuset skiftar mot gyllene kvällsljus och skymning när du drar solreglaget mot kvällen, och reglaget går nu till 23:30. Raden med mått, zon och ljus visar en mjuk kant när det finns mer att dra fram. Långa namn på ritningar slutar med …', 'Moderering: 3D-vyn pausas medan presentationen ligger ovanpå, så den drar mindre batteri. Presentationen har en ny bild om Lär dig mer.']],
   ['Beta 0.534', '1 dec', ['Moderering: Rabattplaneraren heter nu Rita & planera, eftersom man ritar både rabatt, trädgård och hem i den.', 'Moderering: ny presentation om Roothood för admin, under knappen Presentation på profilen. Knappen Visa i appen går direkt till rätt funktion och Tillbaka till presentationen tar dig till samma bild igen.']],
   ['Beta 0.533', '1 dec', ['Moderering: Rabattplaneraren: i 3D följer golvet på en våning nu husets väggar, även vid burspråk och snedhörn, i stället för att sticka ut som en rektangel.']],
@@ -18822,7 +18826,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.535';
+const APP_VERSION = 'Beta 0.536';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
