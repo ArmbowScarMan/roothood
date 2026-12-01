@@ -2571,7 +2571,7 @@ body.talon{overflow:hidden}
 .talmenu>button{display:flex;gap:10px;width:100%;text-align:left;border:0;background:none;padding:10px;border-radius:10px;font-size:15px;color:inherit;cursor:pointer}
 .talmenu>button span{min-width:24px;color:#B04F2E;font-weight:700}
 .talmenu>button.on{background:#E6DECF}
-#talback{position:fixed;z-index:99999;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:8px;background:#C2643F;color:#fff;border:0;border-radius:999px;padding:9px 16px;font:700 14px 'Montserrat',Arial,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap}
+#talback{position:fixed;z-index:99999;left:8px;top:calc(120px + env(safe-area-inset-top));width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0;background:#C2643F;color:#fff;border:0;border-radius:50%;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;opacity:.94}
 /* Rita & planera: rad 2 visar en mjuk kant när det finns mer att dra fram, och är kompaktare på smala skärmar */
 .gpbar2.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - var(--stw,0px) - 40px),transparent calc(100% - var(--stw,0px) - 2px),#000 calc(100% - var(--stw,0px)));mask-image:linear-gradient(to right,#000 calc(100% - var(--stw,0px) - 40px),transparent calc(100% - var(--stw,0px) - 2px),#000 calc(100% - var(--stw,0px)))}
 @media (max-width:400px){.gpbar2{gap:5px}.gpbar2 .gpf{padding:0 5px;font-size:12.5px}.gpbar2 .gpf input{width:36px;font-size:14px}.gpbar2 select.gpf{max-width:118px;text-overflow:ellipsis}.gpbar2 .gpseg button{padding:0 7px}}
@@ -15829,7 +15829,7 @@ function talPillSync() {
 }
 async function talGo(k) { const g = TAL_GO[k]; if (!g) return; talClose(); if (k !== 'rita' && S.tool === 'gplan' && GP().view === 'edit') { try { await gpFlush(); } catch (e) { } GP().view = 'list'; } store.set('talBack', true); S.modal = null; try { stopLight(); } catch (e) { } try { g[1](); } catch (e) { console.warn('Roothood:', e); render(); } talBackPill(true); }
 function talReturn() { S.modal = null; try { stopLight(); } catch (e) { } if (S.tool === 'gplan' && GP().view === 'edit') { try { gpFlush(); } catch (e) { } } render(); talOpen(); }
-function talBackPill(on) { let b = document.getElementById('talback'); if (!on) { if (b) b.remove(); return; } if (!b) { b = document.createElement('button'); b.id = 'talback'; b.onclick = talReturn; document.body.appendChild(b); } b.innerHTML = `${ic('ph-arrow-u-up-left', 'currentColor', 18)} Tillbaka till presentationen`; iconize(b); talPillSync(); }
+function talBackPill(on) { let b = document.getElementById('talback'); if (!on) { if (b) b.remove(); return; } if (!b) { b = document.createElement('button'); b.id = 'talback'; b.onclick = talReturn; document.body.appendChild(b); } b.innerHTML = ic('ph-arrow-u-up-left', 'currentColor', 22); b.title = 'Tillbaka till presentationen'; b.setAttribute('aria-label', 'Tillbaka till presentationen'); iconize(b); talPillSync(); }
 function talTouch(d) { let x0 = null, y0 = null; d.addEventListener('touchstart', e => { if (e.target.closest('.talmenu,.talnotes,.talbar')) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true }); d.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) talStep(dx < 0 ? 1 : -1); }, { passive: true }); }
 document.addEventListener('keydown', e => { const d = document.getElementById('talov'); if (!d || d.hidden) return; talPoke(); const k = e.key; if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(k) && !(k === 'Enter' && e.target.closest && e.target.closest('button'))) { e.preventDefault(); talStep(1); } else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); talStep(-1); } else if (k === 'Escape') { if (talMenu) { talMenu = false; talDraw(); } else talClose(); } });
 
@@ -17991,7 +17991,7 @@ function idV() {
   if (S.idBusy) res = '<p class="mut" style="text-align:center">Identifierar…</p>';
   else if (S.idErr) res = `<div class="formmsg">${esc(S.idErr)}</div>`;
   else if (S.idRes) res = `${S.idDemo ? '<div class="pdhint warn" style="margin:12px 0"><span class="ck">⚠️</span><span><b>Det här är bara ett exempel.</b> Identifieringen är inte kopplad till Pl@ntNet än, så appen visar alltid samma växter oavsett vad du fotar.</span></div>' : ''}${S.idSingle ? '<div class="pdhint warn" style="margin:12px 0"><span class="ck">⚠️</span><span>Bara den första bilden kunde skickas. Funktionen i Supabase behöver uppdateras för att flera bilder ska användas.</span></div>' : ''}${!S.idDemo && (S.idRes[0].score || 0) < .2 ? `<div class="pdhint warn" style="margin:12px 0"><span class="ck">📷</span><span><b>Osäkert svar.</b> Ta en bild till, nära ett blad eller en blomma, så blir svaret säkrare.${S.idShots.length < ID_MAX ? ` <button class="link3" onclick="startIdCam()">Ta en bild till</button>` : ''}</span></div>` : ''}<div class="flist">${idRow(S.idRes[0])}</div>${idSortV()}${S.idRes.length > 1 ? `<p class="nsub" style="margin:16px 2px 8px">Andra möjliga växter</p><div class="flist">${S.idRes.slice(1).map(idRow).join('')}</div>` : ''}`;
-  const gal = `<label class="btn sm line" style="display:inline-flex;gap:8px;align-items:center;cursor:pointer">${ic(GALLERY, 'currentColor', 18)} Välj från galleriet<input type="file" accept="image/*" onchange="pickPhoto(this)" class="sr"></label>`;
+  const gal = `<label class="btn sm line" style="display:inline-flex;gap:8px;align-items:center;cursor:pointer">${ic(GALLERY, 'currentColor', 18)} Välj från galleriet<input type="file" accept="image/*" onchange="pickPhoto(this)" class="sr"></label>${isAdmin() ? ` <button class="btn sm line" style="display:inline-flex;gap:8px;align-items:center" onclick="idSample()">${ic('ph-flask', 'currentColor', 18)} Prova med exempelbild</button>` : ''}`;
   const top = S.idLive ? `<div class="idcam"><video id="idvid" autoplay playsinline muted></video><span class="idframe"></span><div class="idctl" id="idctl"></div>
       <div class="idbar"><button class="x" style="color:#fff" onclick="stopIdCam();render()">Avbryt</button><button class="shutter" onclick="snapIdCam()" aria-label="Ta foto"></button><span style="width:60px"></span></div></div>
       <p class="mut" style="text-align:center;margin:10px 0 0">Håll kameran nära ett blad eller en blomma</p>`
@@ -18094,6 +18094,16 @@ function taxOf(r) {
 }
 function addFromIdx(i) { const r = S.idRes[i]; if (!r) return; S.prefillTax = taxOf(r); addFromId(r.common || r.latin, r.latin, true); }
 function addFromId(name, latin, keepTax) { if (!keepTax) S.prefillTax = null; if (overLimit()) { S.limitHit = true; return openModal('pro'); } openModal('add', name, latin, S.idFile ? { file: S.idFile, img: S.idImg } : null); }
+// Exempelbild för admin (presentationen på en dator): laddar en växtbild som redan finns i appen och skickar den till identifieringen som ett vanligt foto
+async function idSample() {
+  try {
+    const bmp = await createImageBitmap(await (await fetch('plantimg/ficus-lyrata-34.webp')).blob()), k = 3, cv = document.createElement('canvas');
+    cv.width = bmp.width * k; cv.height = bmp.height * k;
+    const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(bmp, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.92));
+    pickPhoto({ files: [new File([blob], 'exempel.jpg', { type: 'image/jpeg' })], value: '' });
+  } catch (e) { console.warn('Roothood:', e); toast('Kunde inte ladda exempelbilden'); }
+}
 function pickPhoto(inp) {
   const f = inp.files && inp.files[0]; if (!f) return; inp.value = '';
   const had = !!S.idRes;
@@ -18460,7 +18470,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.537';
+const APP_VERSION = 'Beta 0.538';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
