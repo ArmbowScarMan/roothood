@@ -2454,7 +2454,7 @@ html[data-ui="lek"][data-ui]:not([data-theme="light"]) #app{background:radial-gr
 .mgrp>summary .tabn{font-style:normal;display:inline-block;min-width:18px;padding:0 6px;border-radius:99px;background:var(--acc);color:#fff;font-size:11.5px;line-height:18px;text-align:center}
 .sitform{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}.sitform label{display:flex;flex-direction:column;font-size:13px;flex:1;min-width:120px}
 .sitform .sitpl{flex:1 1 100%;border:0;padding:0;margin:4px 0 0}.sitform .sitpl legend{font-size:13px;padding:0 0 4px}.sitform .sitpl label.check{flex-direction:row;font-size:14px;margin-bottom:6px}#sitpl{max-height:220px;overflow:auto;margin-top:2px}
-.stiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 10px}.stile{background:rgba(255,255,255,.05);border-radius:12px;padding:12px}.stile b{display:block;font-size:20px;margin-top:4px}
+.stiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 6px}.stile{background:rgba(255,255,255,.05);border-radius:10px;padding:7px 9px;min-width:0}.stile small{display:block;font-size:11.5px;line-height:1.2}.stile b{display:block;font-size:15px;line-height:1.25;margin-top:2px;overflow-wrap:anywhere}.stinfo{margin:0 2px 4px;font-size:12px}.stinfo summary{cursor:pointer;color:var(--mut)}
 .msu-bar{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:6px 8px 0}.msu-bar i{display:block;height:100%;background:var(--acc);border-radius:99px}.msf{margin:8px 8px}.msf-t{display:flex;justify-content:space-between;gap:8px;font-size:14px}
 .lsug{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}.lsug:empty{display:none}.lsug .btn{width:auto}
 .mssel{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line,#3a5a45);background:var(--surf2,rgba(255,255,255,.05));color:inherit;font:inherit;text-align:left}.mslist{margin-top:6px;max-height:340px;overflow:auto;border:1.5px solid var(--line,#3a5a45);border-radius:14px;padding:4px 6px}.msgrp{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.7;padding:10px 6px 4px}.msrow{display:flex;align-items:stretch;gap:6px;margin:2px 0}.msname{flex:1;min-height:46px;text-align:left;padding:8px 10px;border-radius:12px;border:0;background:transparent;color:inherit;font:inherit;display:flex;flex-direction:column;justify-content:center}.msname small{opacity:.7;font-size:12.5px}.msrow.on .msname{background:rgba(120,200,140,.18)}.msimg{width:46px;min-height:46px;border-radius:12px;border:1.5px solid var(--line,#3a5a45);background:transparent;color:inherit;display:flex;align-items:center;justify-content:center}.msimg.on{background:rgba(120,200,140,.25)}.msprev{margin:2px 0 8px}.msprev .ph{width:100%;height:170px;border-radius:14px;overflow:hidden}.msprev .ph img{width:100%;height:100%;object-fit:cover}
@@ -8588,7 +8588,7 @@ function topbar(title, backFn, extra) {
     ? `<button class="circ lab" onclick="${backFn}" aria-label="Tillbaka">${ic(I.back, null, 22)}<span class="cl">Tillbaka</span></button>`
     : `<img class="logoimg" src="${LOGO}" alt="Roothood" width="40" height="40">`;
   const right = stadUI() && ((title === 'Profil' && S.tab === 'me' && !S.tool) || S.tool === 'notif') ? '' : bellBtn(), help = S.tool === 'house' ? helpBtn() : (title === 'Min samling' && !backFn ? `<button class="circ lab" onclick="openQAdd()" aria-label="Lägg till växt">${ic('ph-plus', null, 22)}<span class="cl">Lägg till</span></button>` : '');
-  return `<div class="top ${backFn ? 'hasback' : ''}">${backFn ? left_ : ''}<h1${title.length > 26 ? ' class="long"' : ''}>${esc(title)}</h1>${extra || (title === 'Gemenskap' ? communityBtns() : '')}${help}${S.user && !help && !extra && title !== 'Gemenskap' && !backFn ? supportBtn() : ''}${S.tool && TOOLHELP[S.tool] && backFn ? toolHelpBtn() : ''}${right}</div>${S.tool && TOOLHELP[S.tool] && backFn ? helpBubbleV() : ''}`;
+  return `<div class="top ${backFn ? 'hasback' : ''}">${backFn ? left_ : ''}<h1${title.length > 26 ? ' class="long"' : ''}>${esc(title)}</h1>${extra || (title === 'Gemenskap' ? communityBtns() : '')}${help}${S.user && !help && !extra && title !== 'Gemenskap' && !backFn ? supportBtn() : ''}${S.tool && TOOLHELP[S.tool] && backFn ? toolHelpBtn() : ''}${isMod() && S.user && title !== 'Profil' && S.tool !== 'mod' ? modBtn() : ''}${right}</div>${S.tool && TOOLHELP[S.tool] && backFn ? helpBubbleV() : ''}`;
 }
 function communityBtns() {
   // Städad (116): bara sök och notiser till höger, hjälpen ligger i en ⋯-meny
@@ -9979,7 +9979,7 @@ function statTilesHtml(D, per, tot) {
   const top = D.f.slice().sort((a, b) => b.uses - a.uses)[0];
   const hem = (D.f.find(x => x.feature === 'hem') || {}).uses || 0;
   const tiles = [['Appstarter', D.appstarts || 0], ['Öppnade sidor', tot], ['Tillbaka till Start', hem], ['Tid i appen', totSecs ? fmtDur(totSecs) : '–'], ['Snitt aktiva per ' + per, avgDay], ['Högsta ' + per, best ? best.users + ' (' + best.day + ')' : '–']];
-  return `<div class="stiles">${tiles.map(([l, v]) => `<div class="stile"><small class="mut">${l}</small><b>${v}</b></div>`).join('')}</div>${top && tot ? `<p class="mut" style="margin:0 2px 4px;font-size:14px">Mest använd: <b>${esc(featName(top.feature))}</b>, ${Math.round(top.uses / tot * 100)} % av öppnade sidor</p><p class="mut" style="margin:0 2px 4px;font-size:12.5px">Appstarter räknas när appen öppnas eller när man kommer tillbaka efter minst 30 minuter. Start räknas bara när man går tillbaka dit från en annan sida.</p>` : ''}`;
+  return `<div class="stiles">${tiles.map(([l, v]) => `<div class="stile"><small class="mut">${l}</small><b>${v}</b></div>`).join('')}</div>${top && tot ? `<p class="mut" style="margin:0 2px 2px;font-size:13px">Mest använd: <b>${esc(featName(top.feature))}</b>, ${Math.round(top.uses / tot * 100)} % av öppnade sidor</p><details class="stinfo mut"><summary>Så räknas appstarter</summary><p style="margin:4px 0 0">Appstarter räknas när appen öppnas eller när man kommer tillbaka efter minst 30 minuter. Start räknas bara när man går tillbaka dit från en annan sida.</p></details>` : ''}`;
 }
 const STAT_COL = ['#1f4d3a', '#c77700', '#3a7bd5', '#d64545', '#8e5ea2', '#2a9d8f', '#9aa0a6'];
 const WDAYS = ['Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör', 'Sön'];
@@ -15478,6 +15478,7 @@ function seasonV() {
 
 // ===== Uppdateringslogg =====
 const NEWS = [
+  ['Beta 0.526', '1 dec', ['Moderering: knappen för Moderering finns nu uppe till höger på alla sidor, inte bara på Profil, och Statistik tar mindre plats med mindre rutor']],
   ['Beta 0.525', '1 dec', ['Slå på notiser: appen frågar nu vänligt, högst en gång per dag till och med 9 december, om du inte har notiser påslagna']],
   ['Beta 0.524', '1 dec', ['Moderering: Statistik visar nu Tid på dygnet, alltså vilka timmar flest och minst är inne, och Tid per person med tiden per funktion för varje användare']],
   ['Beta 0.523', '30 nov', ['Moderering: nya ritläget är nu det vanliga för moderatorer. Rita planritning och Visa huset i 3D i Mitt hem öppnar den nya Rabattplaneraren. Det gamla finns kvar under knappen Klassiskt läge, och därifrån kommer du tillbaka med Nya ritläget']],
@@ -18580,7 +18581,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.525';
+const APP_VERSION = 'Beta 0.526';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
