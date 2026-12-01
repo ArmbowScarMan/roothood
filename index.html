@@ -11659,7 +11659,7 @@ function weekCardV() {
   return `<div class="pad" style="margin-top:12px"><div class="setcard" style="display:flex;gap:12px;align-items:center"><span style="font-size:22px">🌿</span><div style="flex:1"><b>Veckan som gått</b><div class="mut" style="font-size:14px;margin-top:2px">${txt}</div></div><button class="x40" aria-label="Dölj" onclick="store.set('weekHide','${key}');render()">${ic('ph-x', 'currentColor', 20)}</button></div></div>`;
 }
 function homeBlocks(intro) {
-  const L = homeLayout().filter(x => x.on), out = []; let tiles = [];
+  const L = homeLayout().filter(x => x.on), out = [updCardV()]; let tiles = [];
   const qfav = L.some(x => x.k === 'quick') ? favs().slice(0, 7) : [];
   // Utan växter ersätts det gamla välkomstkortet av Vad vill du göra först?
   if (!store.get('welcomeDone', false) && !(S.user && !(S.mine && S.mine.length))) out.push(welcomeV());
@@ -15548,6 +15548,7 @@ function seasonV() {
 
 // ===== Uppdateringslogg =====
 const NEWS = [
+  ['Beta 0.530', '1 dec', ['Appen är lugnare: Nytt i versionen visas som en liten rad högst upp på Hem i stället för en ruta som täcker skärmen (moderatorer får fortfarande rutan). Frågan om notiser och installation väntar tills nästa besök när det finns nyheter, så du får högst en sak i taget.']],
   ['Beta 0.529', '1 dec', ['Moderering: Rabattplaneraren har en materiallista (m² per yta, löpmeter staket, häck och väggar, liter jord och krukor) i listrutan. Krukväxter får kruka i rimlig storlek efter sin höjd. Fönster visar vilket väderstreck de vetter åt och hur mycket ljus det ger, och under ⋯ finns snabbval för åt vilket håll norr pekar.']],
   ['Beta 0.528', '1 dec', ['Moderering: Rabattplaneraren kan nu rita fria former med fingret (Rita fri yta) och slingrande gångar (Rita gång), och dra staket och häck som linjer med längden synlig. Bredd och djup visas medan du ändrar storlek på en yta. Du kan låsa ett objekt med lås-knappen i snabbmenyn så att det inte flyttas av misstag.']],
   ['Beta 0.527', '1 dec', ['Moderering: Rabattplaneraren har ett renare toppfält med en ⋯-knapp för karta, markhöjd, bakgrund, export och Rapportera fel. Nyckelpigan är dold när du ritar. Växter och ytor som dras utanför ritningen syns kvar och hålls inom kanten. Ny mall för Hem: Vardagsrum med växthörna']],
@@ -16030,7 +16031,7 @@ const NEWS = [
   ['Beta 0.65', 'Tidigare', ['Fåglar i Mina djur', 'Utforska-knapp med alla funktioner', 'Väder högst upp på Hem', 'Bilder i forum och svar', 'Alla notiser som lästa']],
   ['1.5x', 'Tidigare', ['Rabattläge med växtavstånd och djup', 'Utomhus i 3D med höjd på träd och buskar', 'Reptiler, akvarium och giftvarningar', 'Äppelsorter och bärbuskar för zon 4 och uppåt', 'Vetenskapliga namn först, svenska under']],
 ];
-function openNews() { stopLight(); S.sel = null; S.modal = null; S.tool = 'news'; render(); $('#main').scrollTop = 0; }
+function openNews() { stopLight(); S.updNew = false; S.sel = null; S.modal = null; S.tool = 'news'; render(); $('#main').scrollTop = 0; }
 // Poster om moderering och admin-funktioner (t.ex. Skuggor och Skanna rummet) syns bara för moderatorer.
 const MODNEWS = /^Moderering:|^Moderatorer|^Intern städning|Pl@ntNet-nyckeln|Den publicerade appen innehåller inte längre demoläget|provperioden på 7 dagar startas på servern|^Admin|Skuggfoto|Skuggor med djup|^Skuggor:|^Solbana: .*kameraläget|Förberett för betald Pro: moderatorer/i;
 const ADMNEWS = /Skanna rummet/i; // bara admin
@@ -16044,7 +16045,9 @@ function testerMsgV() {
   const install = IS_TWA ? '' : `<h3 style="margin:16px 0 6px">Installera appen</h3><p style="margin:0 0 6px"><b>Android:</b> <a href="${PLAY_URL}" target="_blank" rel="noopener">installera Roothood från Google Play</a></p><p style="margin:0 0 6px"><b>Från webben eller iPhone:</b> <a href="${PLAY_TEST_URL}" target="_blank" rel="noopener">gå med i testet här</a></p><p style="margin:10px 0 4px"><b>Installera från webbläsaren:</b></p><ul style="padding-left:20px;line-height:1.6;margin:0"><li>Android (Chrome): öppna <a href="https://armbowscarman.github.io/roothood/" target="_blank" rel="noopener">armbowscarman.github.io/roothood</a>, tryck på menyn med tre prickar uppe till höger och välj <b>Installera app</b> eller <b>Lägg till på startskärmen</b>.</li><li>iPhone (Safari): öppna samma adress, tryck på dela-knappen (fyrkanten med en pil uppåt) och välj <b>Lägg till på hemskärmen</b>.</li></ul>`;
   return `<h2 style="margin:0 0 10px">Tack för att du testar Roothood!</h2><p>Google kollar hur mycket appen används innan den får släppas, så det hjälper jättemycket om du de närmaste två veckorna:</p><ul style="padding-left:20px;line-height:1.6"><li>öppnar appen några gånger</li><li>lägger till ett par växter och provar att identifiera en med kameran</li><li>testar Svep bland växter och ställer eller svarar på en fråga i Gemenskap</li><li>skickar minst en kommentar via nyckelpigan nere till vänster. Både fel och förslag är välkomna.</li></ul>${install}<p style="margin:14px 0 16px">Tack! /Roothood</p><button class="btn wide formbtn" onclick="closeModal()">Okej</button>`;
 }
-function checkUpdate() { let seen = '1.202'; try { seen = store.get('seenVer', '1.202'); } catch (e) {} if (seen === APP_VERSION) return; store.set('seenVer', APP_VERSION); const norm = v => String(v).replace(/^Beta 0\./, '1.'); let nw = false; for (const n of newsFor()) { if (norm(n[0]) === norm(seen)) break; nw = true; break; } if (!nw) return; S.updFrom = seen; S.modal = 'upd'; render(); }
+function checkUpdate() { let seen = '1.202'; try { seen = store.get('seenVer', '1.202'); } catch (e) {} if (seen === APP_VERSION) return; store.set('seenVer', APP_VERSION); const norm = v => String(v).replace(/^Beta 0\./, '1.'); let nw = false; for (const n of newsFor()) { if (norm(n[0]) === norm(seen)) break; nw = true; break; } if (!nw) return; S.updFrom = seen; if (isMod()) S.modal = 'upd'; else S.updNew = true; render(); }
+// Nytt i versionen: en liten rad högst upp på Hem i stället för en ruta som täcker skärmen
+function updCardV() { if (!S.updNew || !(S.mine && S.mine.length)) return ''; return `<div class="pad" style="padding-bottom:0"><div class="setcard" style="display:flex;align-items:center;gap:10px;padding:10px 12px"><span class="tic">${ic('ph-sparkle', 'currentColor', 20)}</span><button class="grow" style="all:unset;cursor:pointer;flex:1;min-width:0" onclick="openNews()"><b style="display:block">Nytt i appen</b><span class="mut" style="font-size:13.5px">Version ${APP_VERSION}. Tryck för att läsa.</span></button><button class="x" aria-label="Dölj" onclick="S.updNew=false;keepMain()">${ic('ph-x', 'currentColor', 18)}</button></div></div>`; }
 function newsV() { return `${topbar('Uppdateringar', 'closeTool()')}<div class="pad">${LANG === 'en' ? '<p class="mut" style="margin:0 0 12px">Uppdateringarna nedan är på svenska.</p>' : ''}<div data-notr>${newsFor().map(n => `<div class="setcard" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between"><b>Version ${n[0]}</b><span class="mut" style="font-size:13px">${n[1]}</span></div><ul style="margin:8px 0 0;padding-left:18px;font-size:14.5px;line-height:1.5">${n[2].map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div></div><div style="height:24px"></div>`; }
 // ===== Såkalender =====
 // Sista vårfrost och första höstfrost per odlingszon (ungefär, 70 % sannolikhet). Zon 1 är mildast (Skåne), zon 8 kallast (fjällen).
@@ -18654,7 +18657,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.529';
+const APP_VERSION = 'Beta 0.530';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
@@ -19160,7 +19163,7 @@ function pushAskMaybe(st) {
 // 1. Frågan om notiser kommer efter något värdefullt: första växten, en annons eller en bevakning. "Inte nu" = 7 dagars paus.
 function pushAskValue(kind, name) {
   if (!S.user || S.push === 'on') return;
-  if (kind !== 'play' && Date.now() < store.get('pushNoUntil', 0)) return;
+  if (kind !== 'play' && (Date.now() < store.get('pushNoUntil', 0) || S.updNew)) return;
   if (store.get('pushHour', null) == null) store.set('pushHour', 18);
   const ios = isIOS() && !isInstalled(), st = S.push;
   if (!(st === 'off' || st === 'denied' || (st === 'unsupported' && ios))) return;
@@ -19414,7 +19417,7 @@ let installEvt = null;
 const isInstalled = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; const t = +store.get('instNo', 0); S.instAsk = !isInstalled() && Date.now() - t > 7 * 864e5; render(); });
 function instNo() { store.set('instNo', Date.now()); S.instAsk = false; render(); }
-function instBanner() { return S.instAsk && installEvt && !isInstalled() ? `<div class="instban" role="dialog"><span class="tic">${ic('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', 'currentColor', 22)}</span><div class="grow"><b>Installera Roothood</b><span>Få appen på startskärmen.</span></div><button class="btn sm" onclick="S.instAsk=false;installApp()">Installera</button><button class="x" onclick="instNo()" aria-label="Inte nu">Inte nu</button></div>` : ''; }
+function instBanner() { return S.instAsk && !S.updNew && installEvt && !isInstalled() ? `<div class="instban" role="dialog"><span class="tic">${ic('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', 'currentColor', 22)}</span><div class="grow"><b>Installera Roothood</b><span>Få appen på startskärmen.</span></div><button class="btn sm" onclick="S.instAsk=false;installApp()">Installera</button><button class="x" onclick="instNo()" aria-label="Inte nu">Inte nu</button></div>` : ''; }
 window.addEventListener('appinstalled', () => { installEvt = null; toast('Roothood är installerad på startskärmen!'); render(); });
 async function installApp() {
   if (!installEvt) return;
