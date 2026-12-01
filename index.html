@@ -15039,9 +15039,9 @@ function gpEditV() {
 function gpDockV() {
   const G = GP(), tabs = [['ytor', 'Ytor'], ['vaxter', 'Växter'], ['bygg', gpMode() === 'rabatt' ? 'Möbler/Bygg' : 'Bygg/Möbler'], ['mallar', 'Mallar']];
   let body = '';
-  if (G.tab === 'ytor') body = `<div class="gpchips">${Object.entries(GP_SHAPE).map(([k, n]) => `<button class="${G.shape === k ? 'on' : ''}" onclick="GP().shape='${k}';gpDock()">${n}</button>`).join('')}</div><div class="gpchips">${GP_SURF_BY[gpMode()].map(k => [k, GP_SURF[k]]).map(([k, v]) => `<button class="gpsw gpdd" onpointerdown="gpDDDown(event,'yta','${k}')" onclick="gpDDTap(()=>gpAddSurf('${k}'))"><i style="background:${v[1]};border-color:${v[2]}"></i>${v[0]}</button>`).join('')}</div>`;
+  if (G.tab === 'ytor') body = `<div class="gpchips">${Object.entries(GP_SHAPE).map(([k, n]) => `<button class="${G.shape === k ? 'on' : ''}" onclick="GP().shape='${k}';gpDock()">${n}</button>`).join('')}</div><div class="gpchips">${GP_SURF_BY[gpMode()].map(k => [k, GP_SURF[k]]).map(([k, v]) => `<button class="gpsw gpdd" onpointerdown="gpDDDown(event,'yta','${k}')" onclick="gpDDTap(()=>gpAddSurf('${k}'))"><i style="background:${v[1]};border-color:${v[2]}"></i>${v[0]}</button>`).join('')}</div><div class="gpchips"><button onclick="gpSetTool('fri')">${ic('ph-scribble-loop', 'currentColor', 16)} Rita fri yta</button>${gpMode() === 'hem' ? '' : `<button onclick="gpSetTool('gang')">${ic('ph-path', 'currentColor', 16)} Rita gång</button>`}</div>`;
   else if (G.tab === 'mer') body = `<div class="gpchips"><button onclick="gpListOpen()">${ic('ph-export', 'currentColor', 16)} Exportera</button><button onclick="openFb()">${ic('ph-bug', 'currentColor', 16)} Rapportera fel</button></div><div class="gpchips">${G.data.meta.bg ? `<label class="gpbgop">Bakgrund <input type="range" min="0.1" max="0.9" step="0.05" value="${G.data.meta.bg.op}" oninput="gpBgOp(this.value)" aria-label="Hur synlig bakgrundsbilden är"></label><button onclick="gpBgPick()">Byt bild</button><button onclick="gpBgDel()">Ta bort bild</button>` : `<button onclick="gpBgPick()">${ic('ph-image', 'currentColor', 16)} Lägg en egen bild under</button>`}</div>${gpMapRow()}${gpTerrRow()}`;
-  else if (G.tab === 'bygg') body = `${gpMode() !== 'rabatt' ? `<div class="gpchips"><button onclick="gpSetTool('vagg')">${ic('ph-pencil-simple-line', 'currentColor', 16)} Rita vägg</button><button onclick="gpSetTool('rum')">${ic('ph-square', 'currentColor', 16)} ${gpMode() === 'hem' ? 'Rita rum' : 'Rita huskropp'}</button>${['dorr', 'fonster'].map(k => `<button class="gpdd" onpointerdown="gpDDDown(event,'bygg','${k}')" onclick="gpDDTap(()=>gpAddObj('${k}'))">${GP_OBJ[k][0]}</button>`).join('')}</div>` : ''}<div class="gpchips"><button onclick="gpAddLabel()">${ic('ph-text-aa', 'currentColor', 16)} Etikett</button></div><div class="gpchips">${GP_OBJ_BY[gpMode()].map(k => [k, GP_OBJ[k]]).map(([k, v]) => `<button class="gpdd" onpointerdown="gpDDDown(event,'bygg','${k}')" onclick="gpDDTap(()=>gpAddObj('${k}'))">${v[0]}</button>`).join('')}</div>`;
+  else if (G.tab === 'bygg') body = `${gpMode() !== 'rabatt' ? `<div class="gpchips"><button onclick="gpSetTool('vagg')">${ic('ph-pencil-simple-line', 'currentColor', 16)} Rita vägg</button><button onclick="gpSetTool('rum')">${ic('ph-square', 'currentColor', 16)} ${gpMode() === 'hem' ? 'Rita rum' : 'Rita huskropp'}</button>${gpMode() === 'hem' ? '' : `<button onclick="gpSetTool('staket')">${ic('ph-line-segment', 'currentColor', 16)} Rita staket</button>`}${gpMode() === 'tradgard' ? `<button onclick="gpSetTool('hack')">${ic('ph-line-segment', 'currentColor', 16)} Rita häck</button>` : ''}${['dorr', 'fonster'].map(k => `<button class="gpdd" onpointerdown="gpDDDown(event,'bygg','${k}')" onclick="gpDDTap(()=>gpAddObj('${k}'))">${GP_OBJ[k][0]}</button>`).join('')}</div>` : ''}<div class="gpchips"><button onclick="gpAddLabel()">${ic('ph-text-aa', 'currentColor', 16)} Etikett</button></div><div class="gpchips">${GP_OBJ_BY[gpMode()].map(k => [k, GP_OBJ[k]]).map(([k, v]) => `<button class="gpdd" onpointerdown="gpDDDown(event,'bygg','${k}')" onclick="gpDDTap(()=>gpAddObj('${k}'))">${v[0]}</button>`).join('')}</div>`;
   else if (G.tab === 'vaxter') { const M = G.data.meta; body = `<div class="gpseg2" role="group" aria-label="Vilka växter"><button class="${G.pmode !== 'mina' ? 'on' : ''}" aria-pressed="${G.pmode !== 'mina'}" onclick="GP().pmode='alla';gpDock()">Alla växter</button><button class="${G.pmode === 'mina' ? 'on' : ''}" aria-pressed="${G.pmode === 'mina'}" onclick="GP().pmode='mina';gpDock()">${ic('ph-plant', 'currentColor', 15)} Mina växter</button></div><input type="search" class="gpsearch" placeholder="${G.pmode === 'mina' ? 'Sök i Min samling' : 'Sök växt'}" value="${esc(G.pq || '')}" oninput="gpPq(this.value)"><p class="mut" style="margin:4px 4px 6px;font-size:12px">${G.pmode === 'mina' ? (gpMode() === 'hem' ? 'Dina inomhusväxter från Min samling. Tryck eller dra in dem.' : 'Dina trädgårdsväxter och krukor ute från Min samling. Tryck eller dra in dem.') : gpMode() === 'hem' ? 'Krukväxter. ' + (M.ljus ? 'Visar växter för ' + { sol: 'sol', halv: 'halvskugga', skugga: 'skugga' }[M.ljus] + '. ' : 'Välj ljus i topplisten så visas bara växter som passar. ') + 'Varje växt ritas i kruka i fullvuxen storlek.' : M.zon || M.ljus ? 'Visar växter för ' + [M.zon ? 'zon ' + M.zon : '', M.ljus ? { sol: 'sol', halv: 'halvskugga', skugga: 'skugga' }[M.ljus] : ''].filter(Boolean).join(' och ') + '. ? = uppgift saknas.' : 'Välj zon och ljus i topplisten så visas bara växter som passar.'}${gpMode() === 'hem' ? '' : ' Växten ritas i fullvuxen storlek.'}</p><div class="gpprows" id="gpprows">${gpPlantRows()}</div>`; }
   else body = `<div class="gptpls">${GP_TPL.filter(t => !!t.hem === (gpMode() === 'hem')).map(t => `<button onclick="gpTpl('${t.k}')"><b>${esc(t.n)}</b><small class="mut">${esc(t.d)}</small></button>`).join('')}</div>`;
   return `<div class="gptabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" class="${G.tab === k && G.open ? 'on' : ''}" aria-selected="${G.tab === k && G.open}" onclick="gpTab('${k}')">${n}</button>`).join('')}</div>${G.open ? `<div class="gppanel"><button class="gphandle" onclick="GP().open=false;gpDock()" aria-label="Dölj menyn"><i></i><span>Dölj</span>${ic('ph-caret-down', 'currentColor', 16)}</button>${body}</div>` : ''}`;
@@ -15192,7 +15192,7 @@ function gpSunRowV() { return `<div class="gp3sun" id="gp3sun"><label for="gp3su
 // ---------- Lägga till ----------
 function gpCenter() { const G = GP(), w = $('#gpwrap'); const cw = w ? w.clientWidth : 300, ch = w ? w.clientHeight : 300; const n = G.data.ytor.length + G.data.objekt.length; return { x: Math.round(((cw / 2 - G.ox) / G.z + (n % 5) * 0.25) * 4) / 4, y: Math.round(((ch / 2 - G.oy) / G.z + (n % 5) * 0.25) * 4) / 4 }; }
 function gpAddSurf(t, pos) {
-  const G = GP(), c = pos || gpCenter(), sh = G.shape; gpPush();
+  const G = GP(), c = pos || gpCenter(), sh = G.shape; gpPush(); G.lastSurf = t;
   const it = { id: 'y' + gpUid(), typ: t, form: sh, x: c.x, y: c.y, w: sh === 'circle' ? 1.5 : 2, h: sh === 'circle' ? 1.5 : sh === 'blob' ? 1.5 : 1, rot: 0, seed: Math.floor(Math.random() * 1000) };
   G.data.ytor.push(it); G.sel = it.id; G.info = false; gpSaveSoon(); gpDraw(); gpRefreshBar(); gpFold();
 }
@@ -15203,7 +15203,34 @@ function gpAddObj(t, pos) {
   G.data.objekt.push(it); G.sel = it.id; G.info = false; gpSaveSoon(); gpDraw(); gpRefreshBar(); gpFold();
 }
 // ---------- Väggar, rum, dörrar och fönster ----------
-function gpToolText() { const t = GP().tool; return t ? `<span>${t === 'vagg' ? 'Dra för att rita en vägg' : gpMode() === 'hem' ? 'Dra för att rita ett rum' : 'Dra för att rita en huskropp'}</span><button onclick="gpSetTool(null)">Klar</button>` : ''; }
+function gpToolText() { const t = GP().tool; const tx = { vagg: 'Dra för att rita en vägg', rum: gpMode() === 'hem' ? 'Dra för att rita ett rum' : 'Dra för att rita en huskropp', staket: 'Dra för att rita ett staket', hack: 'Dra för att rita en häck', fri: 'Rita med fingret, släpp för att göra en yta', gang: 'Rita med fingret för att göra en gång' }[t]; return t ? `<span>${tx}</span><button onclick="gpSetTool(null)">Klar</button>` : ''; }
+// ---------- Frihandsritning (Fas 2) ----------
+function gpClampPt(p) { const M = GP().data.meta; return { x: Math.max(0, Math.min(M.w, p.x)), y: Math.max(0, Math.min(M.h, p.y)) }; }
+function gpRdp(p, e) { if (p.length < 3) return p; const a = p[0], b = p[p.length - 1], dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1e-9; let mx = 0, mi = 0; for (let i = 1; i < p.length - 1; i++) { const d = Math.abs(dy * (p[i].x - a.x) - dx * (p[i].y - a.y)) / L; if (d > mx) { mx = d; mi = i; } } if (mx > e) { const l = gpRdp(p.slice(0, mi + 1), e), r = gpRdp(p.slice(mi), e); return l.slice(0, -1).concat(r); } return [a, b]; }
+function gpChaikin(p, closed, n) { for (let k = 0; k < n; k++) { const o = [], m = p.length; for (let i = 0; i < (closed ? m : m - 1); i++) { const a = p[i], b = p[(i + 1) % m]; o.push({ x: .75 * a.x + .25 * b.x, y: .75 * a.y + .25 * b.y }, { x: .25 * a.x + .75 * b.x, y: .25 * a.y + .75 * b.y }); } p = closed ? o : [p[0]].concat(o, [p[m - 1]]); } return p; }
+function gpPolyArea(p) { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i].x * q.y - q.x * p[i].y; } return Math.abs(a) / 2; }
+function gpPathLen(p) { let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y); return L; }
+function gpFreeDone(P) {
+  const G = GP(), M = G.data.meta, r2 = v => Math.round(v * 100) / 100; let poly;
+  if (P.k === 'fri') {
+    if (P.pts.length < 6) return; poly = gpChaikin(gpRdp(P.pts, 0.04), true, 2);
+  } else {
+    if (gpPathLen(P.pts) < 0.6) return; const c = gpChaikin(gpRdp(P.pts, 0.06), false, 2), hw = 0.3, Lf = [], Rt = [];
+    c.forEach((q, i) => { const a = c[Math.max(0, i - 1)], b = c[Math.min(c.length - 1, i + 1)], tx = b.x - a.x, ty = b.y - a.y, l = Math.hypot(tx, ty) || 1, nx = -ty / l, ny = tx / l; Lf.push({ x: q.x + nx * hw, y: q.y + ny * hw }); Rt.push({ x: q.x - nx * hw, y: q.y - ny * hw }); });
+    poly = Lf.concat(Rt.reverse());
+  }
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; poly.forEach(q => { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); });
+  const w = x1 - x0, h = y1 - y0; if (w < 0.5 && h < 0.5) return;
+  const W = Math.max(w, 0.1), H = Math.max(h, 0.1), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, ok = GP_SURF_BY[gpMode()];
+  let typ = G.lastSurf && ok.includes(G.lastSurf) ? G.lastSurf : (P.k === 'gang' ? (ok.includes('grus') ? 'grus' : ok[0]) : (ok.includes('jord') ? 'jord' : ok[0]));
+  if (P.k === 'gang' && !(G.lastSurf && ok.includes(G.lastSurf) && G.lastSurf !== 'gras' && G.lastSurf !== 'jord')) typ = ok.includes('grus') ? 'grus' : typ;
+  gpPush();
+  G.data.ytor.push({ id: 'y' + gpUid(), typ, form: 'poly', x: r2(cx), y: r2(cy), w: r2(W), h: r2(H), rot: 0, seed: 1, pts: poly.map(q => [Math.round((q.x - cx) / W * 10000) / 10000, Math.round((q.y - cy) / H * 10000) / 10000]) });
+  gpSaveSoon(); gpRefreshBar();
+}
+// Lås så att man inte drar eller ändrar något av misstag
+function gpLock() { const G = GP(), s = gpFind(G.sel); if (!s) return; gpPush(); if (s.locked) delete s.locked; else s.locked = true; gpSaveSoon(); gpDraw(); gpRefreshBar(); toast(s.locked ? 'Låst. Tryck på lås-knappen för att låsa upp' : 'Upplåst'); }
+function gpIsLocked() { const s = gpFind(GP().sel); if (s && s.locked) { toast('Objektet är låst. Lås upp det först'); return true; } return false; }
 function gpSetTool(t) { const G = GP(); G.tool = t; G.prev = null; G.sel = null; if (t) { G.open = false; gpDock(); } const el = $('#gptool'); if (el) { el.hidden = !t; el.innerHTML = gpToolText(); } gpDraw(); }
 function gpSnapPt(x, y) {
   const G = GP(), M = G.data.meta, near = 14 / G.z; let best = null, bd = near;
@@ -15223,18 +15250,23 @@ function gpWallsSvg(fixed) {
   return W.map(w => { const on = !fixed && G.sel === w.id, t = gpWallT(w), mx = (w.x1 + w.x2) / 2, my = (w.y1 + w.y2) / 2, L = gpLen(w);
     let g = `<g data-k="v" data-id="${w.id}"><line x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}" stroke="${ink}" stroke-width="${t}" stroke-linecap="square"/>`;
     if (!fixed) g += `<line x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}" stroke="transparent" stroke-width="${Math.max(t, 18 / z)}"/>`;
-    if (on) g += `<line x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke" pointer-events="none"/>${gpLenTag(mx, my, L, z)}<circle data-k="w1" data-id="${w.id}" cx="${w.x1}" cy="${w.y1}" r="${11 / z}" fill="#fff" stroke="var(--acc)" stroke-width="2.5" vector-effect="non-scaling-stroke"/><circle data-k="w2" data-id="${w.id}" cx="${w.x2}" cy="${w.y2}" r="${11 / z}" fill="#fff" stroke="var(--acc)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+    if (on) g += `<line x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke" pointer-events="none"/>${gpLenTag(mx, my, L, z)}${w.locked ? '' : `<circle data-k="w1" data-id="${w.id}" cx="${w.x1}" cy="${w.y1}" r="${11 / z}" fill="#fff" stroke="var(--acc)" stroke-width="2.5" vector-effect="non-scaling-stroke"/><circle data-k="w2" data-id="${w.id}" cx="${w.x2}" cy="${w.y2}" r="${11 / z}" fill="#fff" stroke="var(--acc)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`}`;
     return g + '</g>'; }).join('');
 }
-function gpLenTag(x, y, L, z) { const fs = 12 / z, tx = gpM(L) + ' m', w = fs * 0.62 * tx.length + fs; return `<g pointer-events="none"><rect x="${x - w / 2}" y="${y - fs * 1.9}" width="${w}" height="${fs * 1.5}" rx="${fs * 0.75}" fill="var(--ink)"/><text x="${x}" y="${y - fs * 0.78}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--bg)">${tx}</text></g>`; }
+function gpResizeTag() { const d = gpDrag, G = GP(); if (!d || d.k !== 'resize' || !d.moved) return ''; return gpTxtTag(d.s.x, d.s.y + 14 / G.z, gpM(d.s.w) + ' × ' + gpM(d.s.h) + ' m', G.z); }
+function gpLenTag(x, y, L, z) { return gpTxtTag(x, y, gpM(L) + ' m', z); }
+function gpTxtTag(x, y, tx, z) { const fs = 12 / z, w = fs * 0.62 * tx.length + fs; return `<g pointer-events="none"><rect x="${x - w / 2}" y="${y - fs * 1.9}" width="${w}" height="${fs * 1.5}" rx="${fs * 0.75}" fill="var(--ink)"/><text x="${x}" y="${y - fs * 0.78}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--bg)">${tx}</text></g>`; }
 function gpPrevSvg() {
   const G = GP(), P = G.prev, z = G.z; if (!P) return ''; const ns = 'vector-effect="non-scaling-stroke"';
-  if (P.k === 'vagg') return `<line x1="${P.a.x}" y1="${P.a.y}" x2="${P.b.x}" y2="${P.b.y}" stroke="var(--acc)" stroke-width="0.12" stroke-linecap="square" opacity=".8"/>${gpLenTag((P.a.x + P.b.x) / 2, (P.a.y + P.b.y) / 2, Math.hypot(P.b.x - P.a.x, P.b.y - P.a.y), z)}`;
+  if (P.pts) { const d = 'M' + P.pts.map(q => q.x.toFixed(3) + ' ' + q.y.toFixed(3)).join('L'), l = P.pts[P.pts.length - 1], tg = P.k === 'fri' ? (P.pts.length > 2 ? gpTxtTag(l.x, l.y, gpM(gpPolyArea(P.pts)) + ' m²', z) : '') : gpLenTag(l.x, l.y, gpPathLen(P.pts), z); return `<path d="${d}${P.k === 'fri' ? 'Z' : ''}" fill="${P.k === 'fri' ? 'var(--acc)' : 'none'}" fill-opacity=".12" stroke="var(--acc)" stroke-width="${P.k === 'gang' ? 0.6 : 2.5}" stroke-opacity="${P.k === 'gang' ? 0.35 : 1}" stroke-linecap="round" stroke-linejoin="round" ${P.k === 'gang' ? '' : ns}/>${P.k === 'gang' ? `<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5" ${ns}/>` : ''}${tg}`; }
+  if (P.k === 'vagg' || P.k === 'staket' || P.k === 'hack') return `<line x1="${P.a.x}" y1="${P.a.y}" x2="${P.b.x}" y2="${P.b.y}" stroke="var(--acc)" stroke-width="0.12" stroke-linecap="square" opacity=".8"/>${gpLenTag((P.a.x + P.b.x) / 2, (P.a.y + P.b.y) / 2, Math.hypot(P.b.x - P.a.x, P.b.y - P.a.y), z)}`;
   const x = Math.min(P.a.x, P.b.x), y = Math.min(P.a.y, P.b.y), w = Math.abs(P.b.x - P.a.x), h = Math.abs(P.b.y - P.a.y);
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="var(--acc)" fill-opacity=".12" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="6 4" ${ns}/>${gpLenTag(x + w / 2, y, w, z)}${gpLenTag(x + w + 22 / z, y + h / 2 + 8 / z, h, z)}`;
 }
 function gpToolDone(P) {
   const G = GP(); if (!P) return;
+  if (P.pts) return gpFreeDone(P);
+  if (P.k === 'staket' || P.k === 'hack') { const L = Math.hypot(P.b.x - P.a.x, P.b.y - P.a.y); if (L < 0.3) return; gpPush(); G.data.objekt.push({ id: 'o' + gpUid(), typ: P.k, x: Math.round((P.a.x + P.b.x) / 2 * 100) / 100, y: Math.round((P.a.y + P.b.y) / 2 * 100) / 100, breddCm: Math.round(L * 100), djupCm: GP_OBJ[P.k][2], hojdCm: GP_OBJ_H[P.k], rot: (Math.round(Math.atan2(P.b.y - P.a.y, P.b.x - P.a.x) * 180 / Math.PI) + 360) % 360, seed: 1 }); gpSaveSoon(); gpRefreshBar(); return; }
   if (P.k === 'vagg') { if (Math.hypot(P.b.x - P.a.x, P.b.y - P.a.y) < 0.2) return; gpPush(); const w = { id: 'v' + gpUid(), x1: P.a.x, y1: P.a.y, x2: P.b.x, y2: P.b.y, typ: gpMode() === 'tradgard' ? 'mur' : 'vagg' }; G.data.vaggar.push(w); }
   else { const x = Math.min(P.a.x, P.b.x), y = Math.min(P.a.y, P.b.y), w = Math.abs(P.b.x - P.a.x), h = Math.abs(P.b.y - P.a.y); if (w < 0.5 || h < 0.5) return; gpPush();
     if (gpMode() === 'hem') { [[x, y, x + w, y], [x + w, y, x + w, y + h], [x + w, y + h, x, y + h], [x, y + h, x, y]].forEach(([a, b, c, d]) => G.data.vaggar.push({ id: 'v' + gpUid(), x1: a, y1: b, x2: c, y2: d, typ: 'vagg' })); }
@@ -15243,7 +15275,7 @@ function gpToolDone(P) {
 }
 // ---------- Etiketter ----------
 function gpAddLabel(pos) { const G = GP(), d = { hem: 'Vardagsrum', tradgard: 'Altan', rabatt: 'Rabatt' }[gpMode()], t = prompt('Text på etiketten', d); if (t == null || !t.trim()) return; const c = pos || gpCenter(); gpPush(); const e = { id: 'e' + gpUid(), x: c.x, y: c.y, text: t.trim().slice(0, 40), size: 1 }; G.data.etiketter.push(e); G.sel = e.id; gpSaveSoon(); gpDraw(); gpRefreshBar(); gpFold(); }
-function gpLabelEdit() { const G = GP(), e = gpFind(G.sel); if (!e) return; const t = prompt('Text på etiketten', e.text); if (t == null || !t.trim()) return; gpPush(); e.text = t.trim().slice(0, 40); gpSaveSoon(); gpDraw(); gpRefreshBar(); }
+function gpLabelEdit() { const G = GP(), e = gpFind(G.sel); if (!e || gpIsLocked()) return; const t = prompt('Text på etiketten', e.text); if (t == null || !t.trim()) return; gpPush(); e.text = t.trim().slice(0, 40); gpSaveSoon(); gpDraw(); gpRefreshBar(); }
 function gpLabelsSvg(fixed) {
   const G = GP(), z = fixed ? 150 : G.z;
   return gpVis(G.data.etiketter).map(e => { const fs = (fixed ? 0.22 : 14 / z) * (e.size || 1), w = fs * 0.6 * e.text.length + fs * 1.2, on = !fixed && G.sel === e.id;
@@ -15251,9 +15283,9 @@ function gpLabelsSvg(fixed) {
 }
 // ---------- Mini-menyn ----------
 function gpDup() { const G = GP(), s = gpFind(G.sel); if (!s) return; gpPush(); const k = gpKind(s.id), c = JSON.parse(JSON.stringify(s)); c.id = k + gpUid(); if (k === 'v') { const off = 0.5; c.x1 += off; c.x2 += off; c.y1 += off; c.y2 += off; } else { c.x = Math.round((s.x + 0.3) * 100) / 100; c.y = Math.round((s.y + 0.3) * 100) / 100; } gpArr(k).push(c); G.sel = c.id; G.info = false; gpSaveSoon(); gpDraw(); gpRefreshBar(); }
-function gpRot() { const G = GP(), s = gpFind(G.sel); if (!s) return; gpPush(); const k = gpKind(s.id); if (k === 'v') { const m = gpMid(s), r = (x, y) => [m.x - (y - m.y), m.y + (x - m.x)]; [s.x1, s.y1] = r(s.x1, s.y1); [s.x2, s.y2] = r(s.x2, s.y2); } else if (s.typ === 'dorr' || s.typ === 'fonster') s.rot = ((s.rot || 0) + 180) % 360; else if (k !== 'e') s.rot = ((s.rot || 0) + 15) % 360; gpSaveSoon(); gpDraw(); gpRefreshBar(); }
+function gpRot() { const G = GP(), s = gpFind(G.sel); if (!s || gpIsLocked()) return; gpPush(); const k = gpKind(s.id); if (k === 'v') { const m = gpMid(s), r = (x, y) => [m.x - (y - m.y), m.y + (x - m.x)]; [s.x1, s.y1] = r(s.x1, s.y1); [s.x2, s.y2] = r(s.x2, s.y2); } else if (s.typ === 'dorr' || s.typ === 'fonster') s.rot = ((s.rot || 0) + 180) % 360; else if (k !== 'e') s.rot = ((s.rot || 0) + 15) % 360; gpSaveSoon(); gpDraw(); gpRefreshBar(); }
 function gpSize(f) {
-  const G = GP(), s = gpFind(G.sel); if (!s) return; gpPush();
+  const G = GP(), s = gpFind(G.sel); if (!s || gpIsLocked()) return; gpPush();
   const kk = gpKind(s.id);
   if (kk === 'v') { const m = gpMid(s), L = gpLen(s), nl = Math.max(0.2, Math.round(L * f * 4) / 4), k2 = nl / (L || 1); s.x1 = m.x + (s.x1 - m.x) * k2; s.y1 = m.y + (s.y1 - m.y) * k2; s.x2 = m.x + (s.x2 - m.x) * k2; s.y2 = m.y + (s.y2 - m.y) * k2; }
   else if (kk === 'e') s.size = Math.max(0.6, Math.min(3, (s.size || 1) * f));
@@ -15262,14 +15294,16 @@ function gpSize(f) {
   gpSaveSoon(); gpDraw(); gpRefreshBar();
 }
 function gpInfo() { const G = GP(); G.info = !G.info; gpDraw(); }
-function gpDel() { const G = GP(), s = gpFind(G.sel); if (!s) return; gpPush(); ['ytor', 'objekt', 'vaggar', 'etiketter'].forEach(a => { G.data[a] = (G.data[a] || []).filter(x => x.id !== s.id); }); G.sel = null; G.info = false; gpSaveSoon(); gpDraw(); gpRefreshBar(); }
+function gpDel() { const G = GP(), s = gpFind(G.sel); if (!s || gpIsLocked()) return; gpPush(); ['ytor', 'objekt', 'vaggar', 'etiketter'].forEach(a => { G.data[a] = (G.data[a] || []).filter(x => x.id !== s.id); }); G.sel = null; G.info = false; gpSaveSoon(); gpDraw(); gpRefreshBar(); }
 function gpDims(s) { const k = gpKind(s.id); return k === 'y' ? [s.w, s.h] : k === 'v' ? [gpLen(s), gpWallT(s)] : k === 'e' ? [0.4 * (s.size || 1) * String(s.text).length * 0.3, 0.4] : [s.breddCm / 100, (s.djupCm || s.breddCm) / 100]; }
 function gpMenuHtml(s, sx, sy, rad) {
-  const w = $('#gpwrap'), cw = w.clientWidth; const [mw] = [260]; let left = Math.max(6, Math.min(cw - mw - 6, sx - mw / 2)), top = sy - rad - 58; if (top < 6) top = Math.min(w.clientHeight - 60, sy + rad + 12);
+  const w = $('#gpwrap'), cw = w.clientWidth; const [mw] = [s.locked ? 140 : 306]; let left = Math.max(6, Math.min(cw - mw - 6, sx - mw / 2)), top = sy - rad - 58; if (top < 6) top = Math.min(w.clientHeight - 60, sy + rad + 12);
   const kk = gpKind(s.id), [a, b] = gpDims(s), nm = kk === 'y' ? (GP_SURF[s.typ] || ['Yta'])[0] : kk === 'v' ? 'Vägg' : kk === 'e' ? 'Etikett' : s.typ === 'vaxt' ? s.namn : s.namn || (GP_OBJ[s.typ] || ['Objekt'])[0];
   const btn = (i, l, f) => `<button onclick="${f}" aria-label="${l}" title="${l}">${ic(i, 'currentColor', 20)}</button>`;
-  if (kk === 'e') return `<div class="gpm" style="left:${left}px;top:${top}px">${btn('ph-pencil-simple', 'Ändra text', 'gpLabelEdit()')}${btn('ph-copy', 'Duplicera', 'gpDup()')}${btn('ph-minus', 'Mindre', 'gpSize(1/1.15)')}${btn('ph-plus', 'Större', 'gpSize(1.15)')}${btn('ph-trash', 'Ta bort', 'gpDel()')}</div>`;
-  return `<div class="gpm" style="left:${left}px;top:${top}px">${btn('ph-copy', 'Duplicera', 'gpDup()')}${btn('ph-arrow-clockwise', kk === 'v' ? 'Vrid 90°' : (s.typ === 'dorr' || s.typ === 'fonster') ? 'Vänd' : 'Rotera', 'gpRot()')}${btn('ph-minus', 'Mindre', 'gpSize(1/1.15)')}${btn('ph-plus', 'Större', 'gpSize(1.15)')}${btn('ph-info', 'Info', 'gpInfo()')}${btn('ph-trash', 'Ta bort', 'gpDel()')}${GP().info ? (s.typ === 'vaxt' ? gpPlantInfo(s) : kk === 'v' ? `<div class="gpinfo"><b>Vägg</b><br>${gpM(a)} m lång</div>` : `<div class="gpinfo"><b>${esc(nm)}</b><br>${a.toFixed(2).replace('.', ',')} × ${b.toFixed(2).replace('.', ',')} m${s.hojdCm ? ' · ' + cmM(s.hojdCm) + ' hög' : ''}<br>Vinkel ${s.rot || 0}°</div>`) : ''}</div>`;
+  const lk = btn(s.locked ? 'ph-lock-simple' : 'ph-lock-simple-open', s.locked ? 'Lås upp' : 'Lås', 'gpLock()');
+  if (s.locked) return `<div class="gpm" style="left:${left}px;top:${top}px">${lk}${btn('ph-info', 'Info', 'gpInfo()')}${GP().info ? (s.typ === 'vaxt' ? gpPlantInfo(s) : `<div class="gpinfo"><b>${esc(nm)}</b><br>Låst</div>`) : ''}</div>`;
+  if (kk === 'e') return `<div class="gpm" style="left:${left}px;top:${top}px">${btn('ph-pencil-simple', 'Ändra text', 'gpLabelEdit()')}${btn('ph-copy', 'Duplicera', 'gpDup()')}${btn('ph-minus', 'Mindre', 'gpSize(1/1.15)')}${btn('ph-plus', 'Större', 'gpSize(1.15)')}${lk}${btn('ph-trash', 'Ta bort', 'gpDel()')}</div>`;
+  return `<div class="gpm" style="left:${left}px;top:${top}px">${btn('ph-copy', 'Duplicera', 'gpDup()')}${btn('ph-arrow-clockwise', kk === 'v' ? 'Vrid 90°' : (s.typ === 'dorr' || s.typ === 'fonster') ? 'Vänd' : 'Rotera', 'gpRot()')}${btn('ph-minus', 'Mindre', 'gpSize(1/1.15)')}${btn('ph-plus', 'Större', 'gpSize(1.15)')}${btn('ph-info', 'Info', 'gpInfo()')}${lk}${btn('ph-trash', 'Ta bort', 'gpDel()')}${GP().info ? (s.typ === 'vaxt' ? gpPlantInfo(s) : kk === 'v' ? `<div class="gpinfo"><b>Vägg</b><br>${gpM(a)} m lång</div>` : `<div class="gpinfo"><b>${esc(nm)}</b><br>${a.toFixed(2).replace('.', ',')} × ${b.toFixed(2).replace('.', ',')} m${s.hojdCm ? ' · ' + cmM(s.hojdCm) + ' hög' : ''}<br>Vinkel ${s.rot || 0}°</div>`) : ''}</div>`;
 }
 // ---------- Rita ----------
 function gpBlob(w, h, seed) {
@@ -15333,9 +15367,9 @@ function gpDraw() {
   gp3Hide();
   let grid = ''; for (let i = 0; i <= M.w * 2; i++) grid += `M${i / 2} 0V${M.h}`; for (let j = 0; j <= M.h * 2; j++) grid += `M0 ${j / 2}H${M.w}`;
   const under = gpUnderSvg();
-  const ys = gpVis(D.ytor).map(s => { const st = GP_SURF[s.typ] || GP_SURF.gras, on = G.sel === s.id; return `<g data-k="y" data-id="${s.id}" transform="translate(${s.x} ${s.y}) rotate(${s.rot || 0})">${gpShape(s, `fill="${st[1]}" stroke="${st[2]}" stroke-width="2" ${ns}`)}${gpShape(s, `fill="url(#gp-p-${s.typ})" pointer-events="none"`)}${on ? gpShape(s, `fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="6 4" ${ns} pointer-events="none"`) : ''}${on ? `<circle data-k="h" data-id="${s.id}" cx="${s.w / 2}" cy="${s.h / 2}" r="${12 / z}" fill="#fff" stroke="var(--acc)" stroke-width="2.5" ${ns}/>` : ''}</g>`; }).join('');
+  const ys = gpVis(D.ytor).map(s => { const st = GP_SURF[s.typ] || GP_SURF.gras, on = G.sel === s.id; return `<g data-k="y" data-id="${s.id}" transform="translate(${s.x} ${s.y}) rotate(${s.rot || 0})">${gpShape(s, `fill="${st[1]}" stroke="${st[2]}" stroke-width="2" ${ns}`)}${gpShape(s, `fill="url(#gp-p-${s.typ})" pointer-events="none"`)}${on ? gpShape(s, `fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="6 4" ${ns} pointer-events="none"`) : ''}${on && !s.locked ? `<circle data-k="h" data-id="${s.id}" cx="${s.w / 2}" cy="${s.h / 2}" r="${12 / z}" fill="#fff" stroke="var(--acc)" stroke-width="2.5" ${ns}/>` : ''}</g>`; }).join('');
   const mo = gpMonth(), os = gpVis(D.objekt).sort((a, b) => (((a.typ === 'dorr' || a.typ === 'fonster') ? 2 : a.typ === 'vaxt' ? 1 : 0) - ((b.typ === 'dorr' || b.typ === 'fonster') ? 2 : b.typ === 'vaxt' ? 1 : 0)) || ((b.breddCm || 0) - (a.breddCm || 0))).map(o => { const on = G.sel === o.id, w = o.breddCm / 100, h = (o.djupCm || o.breddCm) / 100; return `<g data-k="o" data-id="${o.id}" transform="translate(${o.x} ${o.y}) rotate(${o.rot || 0})">${o.typ === 'vaxt' ? gpPlantSvg(o, mo) : gpObjSvg(o)}${on ? `<rect x="${-w / 2 - 0.04}" y="${-h / 2 - 0.04}" width="${w + 0.08}" height="${h + 0.08}" rx="0.05" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="6 4" ${ns} pointer-events="none"/>` : ''}<rect x="${-Math.max(w, 0.3) / 2}" y="${-Math.max(h, 0.3) / 2}" width="${Math.max(w, 0.3)}" height="${Math.max(h, 0.3)}" fill="transparent"/></g>`; }).join('');
-  svg.innerHTML = `${gpDefs()}<clipPath id="gpclip"><rect x="0" y="0" width="${M.w}" height="${M.h}"/></clipPath><g transform="translate(${G.ox} ${G.oy}) scale(${z})">${gpMapSvg()}<rect x="0" y="0" width="${M.w}" height="${M.h}" fill="${gpMapOn() ? 'none' : 'var(--surf)'}" stroke="${gpMapOn() ? '#fff' : 'var(--line)'}" stroke-width="2" ${ns}/>${M.bg && M.bg.url ? `<image href="${esc(M.bg.url)}" x="0" y="0" width="${M.w}" height="${M.h}" preserveAspectRatio="xMidYMid slice" opacity="${M.bg.op || 0.5}" pointer-events="none"/>` : ''}<path d="${grid}" fill="none" stroke="${gpMapOn() ? '#fff' : 'var(--line)'}" stroke-width="1" stroke-opacity="${gpMapOn() ? '.22' : '.7'}" ${ns} pointer-events="none"/>${under}<g clip-path="url(#gpclip)" ${gpMapOn() ? 'opacity=".55"' : ''}>${ys}</g>${gpWallsSvg()}<g>${os}</g>${gpLabelsSvg()}${gpPrevSvg()}</g>`;
+  svg.innerHTML = `${gpDefs()}<clipPath id="gpclip"><rect x="0" y="0" width="${M.w}" height="${M.h}"/></clipPath><g transform="translate(${G.ox} ${G.oy}) scale(${z})">${gpMapSvg()}<rect x="0" y="0" width="${M.w}" height="${M.h}" fill="${gpMapOn() ? 'none' : 'var(--surf)'}" stroke="${gpMapOn() ? '#fff' : 'var(--line)'}" stroke-width="2" ${ns}/>${M.bg && M.bg.url ? `<image href="${esc(M.bg.url)}" x="0" y="0" width="${M.w}" height="${M.h}" preserveAspectRatio="xMidYMid slice" opacity="${M.bg.op || 0.5}" pointer-events="none"/>` : ''}<path d="${grid}" fill="none" stroke="${gpMapOn() ? '#fff' : 'var(--line)'}" stroke-width="1" stroke-opacity="${gpMapOn() ? '.22' : '.7'}" ${ns} pointer-events="none"/>${under}<g clip-path="url(#gpclip)" ${gpMapOn() ? 'opacity=".55"' : ''}>${ys}</g>${gpWallsSvg()}<g>${os}</g>${gpLabelsSvg()}${gpResizeTag()}${gpPrevSvg()}</g>`;
   { const bl = $('#gpbloom'); if (bl) bl.innerHTML = gpBloomText(); }
   { const at = $('#gpattr'); if (at) at.hidden = !gpMapOn(); }
   const menu = $('#gpmenu'), s = G.sel && gpFind(G.sel);
@@ -15355,9 +15389,11 @@ function gpDown(e) {
   const p = gpWorld(e); gpPtrs.set(e.pointerId, p);
   if (gpPtrs.size === 2) { G.prev = null; const [a, b] = [...gpPtrs.values()]; gpPinch = { d: Math.hypot(a.sx - b.sx, a.sy - b.sy) || 1, z: G.z, mx: (a.sx + b.sx) / 2, my: (a.sy + b.sy) / 2, ox: G.ox, oy: G.oy }; gpDrag = null; return; }
   if (G.mapMove && gpMapOn()) { const A = gpMapAnchor(); gpDrag = { k: 'mapmv', p, o: { x: A[0], y: A[1] }, moved: false, pushed: false }; return; }
-  if (G.tool) { const q = gpSnapPt(p.x, p.y); G.prev = { k: G.tool, a: q, b: q }; gpDrag = { k: 'tool', p, moved: false }; gpDraw(); return; }
+  if (G.tool) { if (G.tool === 'fri' || G.tool === 'gang') G.prev = { k: G.tool, pts: [gpClampPt(p)] }; else { const q = gpSnapPt(p.x, p.y); G.prev = { k: G.tool, a: q, b: q }; } gpDrag = { k: 'tool', p, moved: false }; gpDraw(); return; }
   const t = e.target.closest && e.target.closest('[data-k]');
-  if (t && (t.dataset.k === 'w1' || t.dataset.k === 'w2')) { const s = gpFind(t.dataset.id); gpDrag = { k: 'wend', s, end: t.dataset.k, p, moved: false, pushed: false }; }
+  const ls = t && t.dataset.id && gpFind(t.dataset.id);
+  if (ls && ls.locked && ['y', 'o', 'v', 'e'].includes(t.dataset.k)) { if (G.sel !== ls.id) { G.sel = ls.id; G.info = false; gpDraw(); } gpDrag = { k: 'noop', p, moved: false }; }
+  else if (t && (t.dataset.k === 'w1' || t.dataset.k === 'w2')) { const s = gpFind(t.dataset.id); gpDrag = { k: 'wend', s, end: t.dataset.k, p, moved: false, pushed: false }; }
   else if (t && t.dataset.k === 'h') { const s = gpFind(t.dataset.id); gpDrag = { k: 'resize', s, p, o: { x: s.x, y: s.y, w: s.w, h: s.h }, moved: false, pushed: false }; }
   else if (t) { const id = t.dataset.id, s = gpFind(id); if (G.sel !== id) { G.sel = id; G.info = false; gpDraw(); } gpDrag = t.dataset.k === 'v' ? { k: 'wall', s, p, o: { x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 }, moved: false, pushed: false } : { k: 'item', s, p, o: { x: s.x, y: s.y }, moved: false, pushed: false, y: t.dataset.k === 'y' }; }
   else gpDrag = { k: 'pan', p, ox: G.ox, oy: G.oy, moved: false };
@@ -15368,7 +15404,8 @@ function gpMove(e) {
   const d = gpDrag; if (!d) return; const dx = p.sx - d.p.sx, dy = p.sy - d.p.sy;
   if (!d.moved && Math.hypot(dx, dy) < 4) return; d.moved = true;
   if (d.k === 'pan') { G.ox = d.ox + dx; G.oy = d.oy + dy; gpDrawSoon(); return; }
-  if (d.k === 'tool') { if (G.prev) { G.prev.b = gpSnapPt(p.x, p.y); if (G.prev.k === 'vagg') { const a = G.prev.a, b = G.prev.b, ang = Math.atan2(b.y - a.y, b.x - a.x), sn = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4); if (Math.abs(ang - sn) < 0.12) { const L = Math.hypot(b.x - a.x, b.y - a.y), st = gpMode() === 'tradgard' ? 0.5 : 0.25, L2 = Math.round(L / st) * st; G.prev.b = { x: Math.round((a.x + Math.cos(sn) * L2) * 1000) / 1000, y: Math.round((a.y + Math.sin(sn) * L2) * 1000) / 1000 }; } } } gpDrawSoon(); return; }
+  if (d.k === 'noop') return;
+  if (d.k === 'tool') { if (G.prev && G.prev.pts) { const q = gpClampPt(p), l = G.prev.pts[G.prev.pts.length - 1]; if (Math.hypot(q.x - l.x, q.y - l.y) > 5 / G.z) G.prev.pts.push(q); } else if (G.prev) { G.prev.b = gpSnapPt(p.x, p.y); if (G.prev.k !== 'rum') { const a = G.prev.a, b = G.prev.b, ang = Math.atan2(b.y - a.y, b.x - a.x), sn = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4); if (Math.abs(ang - sn) < 0.12) { const L = Math.hypot(b.x - a.x, b.y - a.y), st = gpMode() === 'tradgard' ? 0.5 : 0.25, L2 = Math.round(L / st) * st; G.prev.b = { x: Math.round((a.x + Math.cos(sn) * L2) * 1000) / 1000, y: Math.round((a.y + Math.sin(sn) * L2) * 1000) / 1000 }; } } } gpDrawSoon(); return; }
   if (!d.pushed) { gpPush(); d.pushed = true; }
   const wx = dx / G.z, wy = dy / G.z;
   if (d.k === 'mapmv') { const Mm = G.data.meta.map; Mm.ox = Math.round((d.o.x + wx) * 100) / 100; Mm.oy = Math.round((d.o.y + wy) * 100) / 100; gpDrawSoon(); return; }
@@ -15488,6 +15525,7 @@ function seasonV() {
 
 // ===== Uppdateringslogg =====
 const NEWS = [
+  ['Beta 0.528', '1 dec', ['Moderering: Rabattplaneraren kan nu rita fria former med fingret (Rita fri yta) och slingrande gångar (Rita gång), och dra staket och häck som linjer med längden synlig. Bredd och djup visas medan du ändrar storlek på en yta. Du kan låsa ett objekt med lås-knappen i snabbmenyn så att det inte flyttas av misstag.']],
   ['Beta 0.527', '1 dec', ['Moderering: Rabattplaneraren har ett renare toppfält med en ⋯-knapp för karta, markhöjd, bakgrund, export och Rapportera fel. Nyckelpigan är dold när du ritar. Växter och ytor som dras utanför ritningen syns kvar och hålls inom kanten. Ny mall för Hem: Vardagsrum med växthörna']],
   ['Beta 0.526', '1 dec', ['Moderering: knappen för Moderering finns nu uppe till höger på alla sidor, inte bara på Profil, och Statistik tar mindre plats med mindre rutor']],
   ['Beta 0.525', '1 dec', ['Slå på notiser: appen frågar nu vänligt, högst en gång per dag till och med 9 december, om du inte har notiser påslagna']],
@@ -18592,7 +18630,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.527';
+const APP_VERSION = 'Beta 0.528';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
