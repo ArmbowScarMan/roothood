@@ -277,6 +277,7 @@ html[data-simple] .btn.sm,#tourcard .btn.sm{min-height:46px}html[data-simple] #t
 .plink{all:unset;cursor:pointer}
 .plink.qhead{display:block;width:100%;text-align:left}
 .plink:focus-visible{outline:2px solid var(--pri)}
+.alike{border:0;background:none;color:var(--mut);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:4px 2px;display:inline-flex;align-items:center;gap:5px}.alike.on{color:var(--pri)}
 .link2{border:0;background:none;color:var(--pri);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:4px 0}
 .bestc{box-shadow:inset 0 0 0 2px var(--pri),var(--sh)}
 .center{padding:80px 24px;text-align:center}
@@ -1565,7 +1566,7 @@ body.hadv nav{display:none}
 .av{filter:brightness(.9)}
 .wxloc{min-width:44px}
 .pbtn{width:44px;height:44px}
-.like,.link2,.plink{min-height:44px;display:inline-flex;align-items:center}
+.like,.alike,.link2,.plink{min-height:44px;display:inline-flex;align-items:center}
 .fcat,.thr,.chips2 button{min-height:44px;display:inline-flex;align-items:center}
 .plsunbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 18px 8px;padding:6px 12px;background:var(--surf);border-radius:14px;box-shadow:var(--sh);font-size:14px}
 .plsunchk{display:inline-flex;align-items:center;gap:8px;font-weight:700;min-height:40px;cursor:pointer}.plsunchk input{width:20px;height:20px;margin:0;accent-color:var(--pri)}
@@ -2928,6 +2929,7 @@ const demoApi = {
   async notifs() { const me = 'demo', out = []; this._feed().filter(p => p.user_id === me).forEach(p => (p.answers || []).filter(a => a.user_id !== me).forEach(a => out.push({ t: 'reply', at: a.created_at, who: a.author, body: a.body, post_id: p.id, kind: p.kind || 'question', cat: p.category, ptitle: p.title || p.body }))); (store.get('xq', []) || []).filter(q => q.answer).forEach(q => out.push({ t: 'expert', at: q.answered_at, who: 'En expert', body: q.answer })); Object.entries(this._fr()).forEach(([id, v]) => { const u = this._people().find(x => x.id === id); if (u && v.st === 'pending_in') out.push({ t: 'friend', pending: true, at: v.at, who: u.display_name, req: id, from: id, msg: v.msg || (id === 'u-lena' ? 'Hej! Jag såg din fina monstera och vill gärna byta sticklingar.' : '') }); }); return out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 50); },
   async answer(pid, body, photo, parent) { const f = this._feed(), url = photo ? await fileShrink(photo, 900, true) : null; f.find(p => p.id === pid).answers.push({ id: Date.now(), user_id: 'demo', author: 'Du', body, photo_url: url, parent_id: parent || null, created_at: new Date().toISOString() }); this._save(f); },
   async like(pid, on) { const f = this._feed(), p = f.find(x => x.id === pid); p.likers = p.likers.filter(x => x !== 'demo'); if (on) p.likers.push('demo'); this._save(f); },
+  async likeAnswer(pid, aid, on) { const f = this._feed(), a = ((f.find(p => p.id === pid) || {}).answers || []).find(x => x.id === aid); if (!a) return; a.likers = (a.likers || []).filter(x => x !== 'demo'); if (on) a.likers.push('demo'); this._save(f); },
   async best(pid, aid) { const f = this._feed(); f.find(p => p.id === pid).pending_best_answer_id = aid; this._save(f); },
   async myPlantFollows() { return store.get('pfol', []); },
   async followPlant(sp, on) { const f = store.get('pfol', []).filter(x => x !== sp); if (on) f.push(sp); store.set('pfol', f); },
@@ -3259,6 +3261,7 @@ const sbApi = {
       sb.from('likes').select('post_id,user_id').in('post_id', ids)]);
     if (a.error) throw a.error;
     if (l.error) throw l.error;
+    let alk = []; try { if (a.data.length) { const r = await sb.from('answer_likes').select('answer_id,user_id').in('answer_id', a.data.map(x => x.id)); if (!r.error) alk = r.data || []; } } catch (e) { console.warn('Roothood:', e); }
     const uids = [...new Set(posts.map(p => p.user_id).concat(a.data.map(x => x.user_id)))];
     let pr = await sb.rpc('profile_names', { p_ids: uids });
     if (pr.error) throw pr.error;
@@ -3268,7 +3271,7 @@ const sbApi = {
     const bd = {}; try { const r = await sb.rpc('user_badges', { p_ids: uids }); if (!r.error) (r.data || []).forEach(x => { bd[x.user_id] = x; }); } catch (e) { console.warn('Roothood:', e); }
     const bOf = id => badgeOf(bd[id]);
     return posts.map(p => ({ ...p, author: name(p.user_id), author_pro: isPro(p.user_id), author_badge: bOf(p.user_id),
-      answers: a.data.filter(x => x.post_id === p.id).map(x => ({ ...x, author: name(x.user_id), author_pro: isPro(x.user_id), author_badge: bOf(x.user_id) })),
+      answers: a.data.filter(x => x.post_id === p.id).map(x => ({ ...x, likers: alk.filter(k => k.answer_id === x.id).map(k => k.user_id), author: name(x.user_id), author_pro: isPro(x.user_id), author_badge: bOf(x.user_id) })),
       likers: l.data.filter(x => x.post_id === p.id).map(x => x.user_id) }));
   },
   async ask(cat, body, photo, title) { const url = photo ? await uploadPhoto(photo) : null, row = { user_id: S.user.id, category: cat, body }; if (title) row.title = title; if (url) row.photo_url = url; const { error } = await sb.from('posts').insert(row); if (error) throw error; },
@@ -3312,6 +3315,11 @@ const sbApi = {
   async like(pid, on) {
     const { error } = on ? await sb.from('likes').insert({ post_id: pid, user_id: S.user.id })
       : await sb.from('likes').delete().eq('post_id', pid).eq('user_id', S.user.id);
+    if (error) throw error;
+  },
+  async likeAnswer(pid, aid, on) {
+    const { error } = on ? await sb.from('answer_likes').insert({ answer_id: aid, user_id: S.user.id })
+      : await sb.from('answer_likes').delete().eq('answer_id', aid).eq('user_id', S.user.id);
     if (error) throw error;
   },
   async best(pid, aid) { const { error } = await sb.from('posts').update({ pending_best_answer_id: aid }).eq('id', pid); if (error) throw error; },
@@ -12956,6 +12964,14 @@ function sendAnswer(pid) {
   S.adraft = ''; const ph = S.cph, par = S.replyTo || null; S.cph = null; S.cphUrl = null; S.replyTo = null; S.replyName = null;
   commRun(() => api.answer(pid, v, ph, par), 'Ditt svar är publicerat');
 }
+function toggleAnswerLike(pid, aid) {
+  if (needLogin()) return;
+  const p = curList().find(x => x.id === pid), a = p && (p.answers || []).find(x => x.id === aid); if (!a) return;
+  const prev = a.likers || [], on = !prev.includes(S.user.id);
+  a.likers = on ? prev.concat(S.user.id) : prev.filter(x => x !== S.user.id);
+  keepMain();
+  commRun(async () => { try { await api.likeAnswer(pid, aid, on); } catch (e) { a.likers = prev; keepMain(); throw e; } });
+}
 function toggleLike(pid) {
   if (needLogin()) return;
   const p = curList().find(x => x.id === pid), on = !p.likers.includes(S.user.id);
@@ -13028,8 +13044,7 @@ function who(name, sub, pill, pro, uid) {
 }
 function likeBtn(p, same) {
   const on = !!(S.user && p.likers.includes(S.user.id));
-  if (same && S.user && p.user_id === S.user.id) { const n = p.likers.length; return n ? `<span class="samecnt">${ic('ph-hand', 'currentColor', 15)} ${n} ${n === 1 ? 'har' : 'har'} samma problem</span>` : ''; }
-  if (same) { const n = p.likers.length; return `<button class="like same ${on ? 'on' : ''}" onclick="toggleLike(${p.id})" aria-pressed="${on}" aria-label="${on ? 'Du har samma problem' : 'Jag har samma problem'}${n ? ', ' + n + ' totalt' : ''}">${ic(on ? 'ph-hand-fill' : 'ph-hand', 'currentColor', 15)} Samma problem${n ? ` <b>${n}</b>` : ''}</button>`; }
+  if (same && S.user && p.user_id === S.user.id) { const n = p.likers.length; return n ? `<span class="samecnt">${ic('ph-heart', 'currentColor', 15)} ${n}</span>` : ''; }
   return `<button class="like ${on ? 'on' : ''}" onclick="toggleLike(${p.id})" aria-pressed="${on}" aria-label="Gilla">${ic(on ? 'ph-heart-fill' : 'ph-heart', 'currentColor', 16)} ${p.likers.length}</button>`;
 }
 // Moderatorer tar bort (döljer för alla) ett inlägg eller svar direkt från Gemenskap
@@ -13128,7 +13143,7 @@ function answersV(p, allowBest) {
   const one = (a, sub) => {
     const isBest = allowBest && a.id === p.best_answer_id, own = !!(S.user && a.user_id === S.user.id), to = sub && a.parent_id && byId[a.parent_id] && byId[a.parent_id] !== rootOf(a) ? byId[a.parent_id].author : '';
     return `<div class="post ${isBest ? 'bestc' : ''} ${sub ? 'reply' : ''}">${whoP(a, ago(a.created_at), isBest ? '<span class="pill ok">Bästa svar</span>' : '')}${to ? `<p class="mut" style="margin:0 0 4px;font-size:12.5px">Svar till ${esc(to)}</p>` : ''}<p style="margin:0;white-space:pre-line">${esc(a.body)}</p>${postImg(a)}
-    <div class="prow">${allowBest && !isBest && !sub && a.id === p.pending_best_answer_id ? '<span class="pill">Väntar på moderator</span>' : allowBest && mine && !isBest && !sub ? `<button class="link2" onclick="markBest(${p.id},${a.id})">Markera som bästa svar</button>` : ''}<button class="link2" onclick="replyTo(${a.id}, ${jsArg(String(a.author || ''))})">${ic('ph-arrow-bend-up-left', 'currentColor', 14)} Svara</button><span class="grow"></span>${moreBtn('a', a.id, own)}</div></div>`;
+    <div class="prow">${allowBest && !isBest && !sub && a.id === p.pending_best_answer_id ? '<span class="pill">Väntar på moderator</span>' : allowBest && mine && !isBest && !sub ? `<button class="link2" onclick="markBest(${p.id},${a.id})">Markera som bästa svar</button>` : ''}${(() => { const lk = a.likers || [], on = !!(S.user && lk.includes(S.user.id)); return `<button class="alike${on ? ' on' : ''}" onclick="toggleAnswerLike(${p.id},${a.id})" aria-pressed="${on}" aria-label="${on ? 'Ta bort gillning' : 'Gilla svaret'}">${ic(on ? 'ph-heart-fill' : 'ph-heart', 'currentColor', 17)}${lk.length ? ' ' + lk.length : ''}</button>`; })()}<button class="link2" onclick="replyTo(${a.id}, ${jsArg(String(a.author || ''))})">${ic('ph-arrow-bend-up-left', 'currentColor', 14)} Svara</button><span class="grow"></span>${moreBtn('a', a.id, own)}</div></div>`;
   };
   return ans.map(a => { const kids = p.answers.filter(x => x !== a && rootOf(x) === a); return one(a) + (kids.length ? `<div class="replies">${kids.map(k => one(k, true)).join('')}</div>` : ''); }).join('');
 }
@@ -13160,7 +13175,7 @@ function qPill(p) { const st = qStat(p); return st === 'solved' ? `<span class="
 function postCardS(p, hi) {
   const [q, info] = qParts(p.body), [h, r] = qHR(p, q), st = qStat(p), n = p.likers.length, on = !!(S.user && p.likers.includes(S.user.id)), mine = !!(S.user && p.user_id === S.user.id);
   const b = p.author_badge || (DEMO && p.author_pro ? ['ph-hand-heart', 'Hjälpt 10'] : null), link = p.user_id && p.user_id !== myId() && !String(p.user_id).startsWith('seed');
-  const same = mine ? `<span class="qsame ro">${ic('ph-hand', 'currentColor', 16)} Samma problem · ${n}</span>` : `<button class="qsame${on ? ' on' : ''}" aria-pressed="${on}" onclick="event.stopPropagation();toggleLike(${p.id})">${ic(on ? 'ph-hand-fill' : 'ph-hand', 'currentColor', 16)} Samma problem · ${n}</button>`;
+  const same = mine ? `<span class="qsame ro">${ic('ph-heart', 'currentColor', 16)} ${n}</span>` : `<button class="qsame${on ? ' on' : ''}" aria-pressed="${on}" aria-label="${on ? 'Ta bort gillning' : 'Gilla'}" onclick="event.stopPropagation();toggleLike(${p.id})">${ic(on ? 'ph-heart-fill' : 'ph-heart', 'currentColor', 16)} ${n}</button>`;
   return `<div class="qcard${hi ? ' qnew' : ''}" role="button" tabindex="0" onclick="openPost(${p.id})" onkeydown="if(event.key==='Enter')openPost(${p.id})">
   <div class="qtop">${avSmall(p.author, p.author_avatar, p.user_id)}<span class="qwho"${link ? ` role="button" tabindex="0" onclick="event.stopPropagation();openUser(${jsArg(p.user_id)})"` : ''}>${esc(shortName(p.author))}</span>${b ? `<span class="ubadge">${ic(b[0], 'currentColor', 12)} ${b[1]}</span>` : ''}<span class="qtime">${shortAgo(p.created_at)}</span>${st === 'solved' ? `<span class="qst solved">${ic('ph-check-circle', 'currentColor', 14)} Löst</span>` : ''}${isMod() ? modTrash(p.id) : ''}</div>
   <h3 class="qh">${esc(h)}</h3>${r ? `<p class="qb">${esc(r)}</p>${r.length > 150 ? '<span class="qmore">Läs mer</span>' : ''}` : ''}
@@ -18519,7 +18534,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.542';
+const APP_VERSION = 'Beta 0.543';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];

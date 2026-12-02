@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.543', '2 dec', ['Nu kan du gilla svar och svar på svar i Gemenskap med det gröna hjärtat. Knappen Samma problem är borttagen, och frågor gillas nu med samma gröna hjärta.']],
   ['Beta 0.542', '2 dec', ['Bättre sökning efter växter: skriv vilket ord som helst ur namnet, eller flera ord i valfri ordning, så hittas växten. Till exempel hittar både "Esqueleto" och "Monstera Esqueleto" samma växt. Det fungerar i Växtbiblioteket, på Start, när du lägger till växter och i Min samling.']],
   ['Beta 0.541', '2 dec', ['Moderering: Rita & planera: första gången du öppnar Rita & planera flyttas ditt hem, din trädgård och dina utplacerade växter över från Mitt hem automatiskt, och inga växter tappas bort på vägen.']],
   ['Beta 0.540', '2 dec', ['Moderering: Knapparna Presentation och Moderera finns nu också överst på Start, som små runda knappar bredvid chatt och klocka.']],
