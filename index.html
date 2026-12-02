@@ -14617,7 +14617,43 @@ const gpApi = {
   async del(id) { if (DEMO || !sb) { store.set('demoGp', store.get('demoGp', []).filter(p => p.id !== id)); return; } const { error } = await sb.from('garden_plans').delete().eq('id', id); if (error) throw error; }
 };
 function openGPlan() { if (!isMod()) return; stopLight(); S.sel = null; S.modal = null; S.tool = 'gplan'; const G = GP(); G.view = 'list'; G.list = null; render(); $('#main').scrollTop = 0; gpLoadList(); }
-async function gpLoadList() { const G = GP(); try { G.list = await gpApi.list(); } catch (e) { G.list = []; toast('Kunde inte hämta ritningarna'); } if (S.tool === 'gplan' && G.view === 'list') render(); }
+async function gpLoadList() {
+  const G = GP();
+  try {
+    G.list = await gpApi.list();
+    if (!G.list.length && !store.get('gpMigrated', false) && gpImpSources().length) {
+      const ok = await gpAutoMigrate();
+      if (ok) G.list = await gpApi.list();
+    }
+  } catch (e) { G.list = []; toast('Kunde inte hämta ritningarna'); }
+  if (S.tool === 'gplan' && G.view === 'list') render();
+}
+
+async function gpAutoMigrate() {
+  if (store.get('gpMigrated', false)) return false;
+  const srcs = gpImpSources();
+  if (!srcs.length) { store.set('gpMigrated', true); return false; }
+  const opt = { hus: true, vaxt: true, ytor: true, karta: true, mob: true, lab: true, mine: true };
+  let created = 0;
+  for (const src of srcs) {
+    const D = gpImpBuild(src.k, opt);
+    if (!D) continue;
+    delete D.saknas; delete D.ext;
+    if (src.k !== 'g') {
+      D.meta.plans = [{ id: 'tomt', name: src.n, kind: 'vaning', fl: +src.k.slice(1), elev: 0, src: src.k }];
+    } else {
+      D.meta.plans = [{ id: 'tomt', name: 'Tomt', kind: 'tomt', fl: 0, elev: 0, src: 'g' }];
+    }
+    ['ytor', 'objekt', 'vaggar', 'etiketter'].forEach(a => D[a].forEach(x => { x.plan = 'tomt'; }));
+    try { await gpApi.create(src.n + ' (från Mitt hem)', D); created++; } catch (e) {}
+  }
+  if (created) {
+    store.set('gpMigrated', true);
+    toast('Ditt hem och dina växter från Mitt hem har lagts in!');
+    return true;
+  }
+  return false;
+}
 function gpCreate() { S.modal = 'gpnew'; render(); }
 function gpNeedPro() {
   if (isMod()) return false;
@@ -15162,6 +15198,9 @@ function gpImpBuild(srcK, o, off) {
   // Ram: allt som följer med, plus 1 m marginal
   if (g) { A.forEach(a => a.pts.forEach(q => add(q[0], q[1]))); Gd.forEach(x => { add(x.x - (x.r || 1), x.y - (x.r || 1)); add(x.x + (x.r || 1), x.y + (x.r || 1)); }); Wf.filter(w => w.h === 'hedge').forEach(w => { add(w.x1, w.y1); add(w.x2, w.y2); }); if (o.hus) Rm.forEach(r => roomPoly(r).forEach(q => add(q[0], q[1]))); }
   else { Rm.forEach(r => roomPoly(r).forEach(q => add(q[0], q[1]))); Wf.filter(w => w.h !== 'hedge' && flOf(w) === fl).forEach(w => { add(w.x1, w.y1); add(w.x2, w.y2); }); if (o.mob) F.forEach(f => add(f.x, f.y)); }
+  const mineHit = o.mine ? (S.mine || []).filter(m => m.details && m.details.pos && (g ? isOutM(m) : !isOutM(m) && plantFl(m) === fl)) : [];
+  mineHit.forEach(m => add(m.details.pos.x, m.details.pos.y));
+  if (g && o.vaxt) A.forEach(a => (a.spots || []).forEach(sp => { if (okn(sp.x, sp.y)) add(sp.x, sp.y); }));
   if (!pts.length) return null;
   const x0 = Math.min(...pts.map(q => q[0])), y0 = Math.min(...pts.map(q => q[1])), x1 = Math.max(...pts.map(q => q[0])), y1 = Math.max(...pts.map(q => q[1])), gs = g ? 1 : 0.5;
   const ox = off ? off.ox : 1 - x0, oy = off ? off.oy : 1 - y0, X = x => Math.round((x + ox) * 100) / 100, Y = y => Math.round((y + oy) * 100) / 100; D.meta.src = { ox, oy };
@@ -15177,7 +15216,11 @@ function gpImpBuild(srcK, o, off) {
       if (['ghouse', 'shed', 'compost'].includes(a.t)) { if (!o.hus && !o.ytor) return; const b = box(a.pts); D.objekt.push({ id: 'o' + gpUid(), typ: a.t === 'ghouse' ? 'vaxthus' : 'forrad', x: b.x, y: b.y, breddCm: Math.round(b.w * 100), djupCm: Math.round(b.h * 100), hojdCm: a.t === 'compost' ? 100 : GP_OBJ_H[a.t === 'ghouse' ? 'vaxthus' : 'forrad'], rot: b.rot, seed: 1 }); return; }
       const t = AT[a.t]; if (!t) return; const isBed = a.t === 'bed' || a.t === 'veg' || a.t === 'rbed';
       if ((isBed && o.vaxt) || (!isBed && o.ytor)) poly(t, a.pts);
-      if (isBed && o.vaxt) (a.spots || []).forEach(sp => { const pl = plantById(sp.pid); if (!pl) { miss++; return; } D.objekt.push(gpPlantObj(pl, X(sp.x), Y(sp.y))); });
+      if (isBed && o.vaxt) (a.spots || []).forEach(sp => {
+        const pl = plantById(sp.pid);
+        if (pl) { D.objekt.push(gpPlantObj(pl, X(sp.x), Y(sp.y))); }
+        else { miss++; D.objekt.push({ id: 'o' + gpUid(), typ: 'vaxt', pid: null, namn: sp.name || sp.namn || 'Växt', latin: '', x: X(sp.x), y: Y(sp.y), breddCm: 40, hojdCm: 40, blommanader: [], blomfarg: [], rot: 0, seed: 1 }); }
+      });
     });
     if (o.vaxt) { Gd.forEach(x => { const t = { tree: 'lovtrad', fruit: 'frukttrad', conifer: 'barrtrad', bush: 'buske' }[x.t]; if (!t) return; const d2 = Math.round((x.r || 1) * 200); D.objekt.push({ id: 'o' + gpUid(), typ: t, x: X(x.x), y: Y(x.y), breddCm: d2, djupCm: d2, hojdCm: x.h ? Math.round(x.h * 100) : Math.round(gDefH(x) * 100), rot: 0, seed: 1 }); });
       Wf.filter(w => w.h === 'hedge').forEach(w => { const L = Math.hypot(w.x2 - w.x1, w.y2 - w.y1); D.objekt.push({ id: 'o' + gpUid(), typ: 'hack', x: X((w.x1 + w.x2) / 2), y: Y((w.y1 + w.y2) / 2), breddCm: Math.round(L * 100), djupCm: 60, hojdCm: 150, rot: Math.round(Math.atan2(w.y2 - w.y1, w.x2 - w.x1) * 180 / Math.PI), seed: 1 }); }); }
@@ -15193,7 +15236,7 @@ function gpImpBuild(srcK, o, off) {
     if (o.mob) F.forEach(f => { const t = GP_FURN_MAP[f.t] || 'mobel', nm = (FURN_M[f.t] || [])[1]; D.objekt.push({ id: 'o' + gpUid(), typ: t, namn: t === 'mobel' ? nm : undefined, x: X(f.x), y: Y(f.y), breddCm: Math.round((f.w || 1) * 100), djupCm: Math.round((f.h || 0.6) * 100), hojdCm: GP_OBJ_H[t] || 80, rot: Math.round(f.rot || 0), seed: 1 }); });
     if (o.lab) Rm.forEach(r => { if (!r.name) return; const P = roomPoly(r), cx = P.reduce((n, q) => n + q[0], 0) / P.length, cy = P.reduce((n, q) => n + q[1], 0) / P.length; D.etiketter.push({ id: 'e' + gpUid(), x: X(cx), y: Y(cy), text: String(r.name).slice(0, 40), size: 1 }); });
   }
-  if (o.mine) (S.mine || []).filter(m => m.details && m.details.pos && (g ? isOutM(m) && !['Kruka', 'Ampel', 'Upp och ner'].includes(m.details.place) : !isOutM(m) && plantFl(m) === fl)).forEach(m => { const ob = gpMineObj(m, X(m.details.pos.x), Y(m.details.pos.y)); if (ob) D.objekt.push(ob); });
+  mineHit.forEach(m => { const ob = gpMineObj(m, X(m.details.pos.x), Y(m.details.pos.y)); if (ob) D.objekt.push(ob); });
   D.saknas = miss; D.ext = { x1: x1 + ox + 1, y1: y1 + oy + 1, x0: x0 + ox, y0: y0 + oy }; return D;
 }
 // Lägger till en våning eller trädgården i ritningen som är öppen, på samma plats som tidigare hämtningar
@@ -18471,7 +18514,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.540';
+const APP_VERSION = 'Beta 0.541';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];

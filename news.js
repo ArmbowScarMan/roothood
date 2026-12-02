@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.541', '2 dec', ['Moderering: Rita & planera: första gången du öppnar Rita & planera flyttas ditt hem, din trädgård och dina utplacerade växter över från Mitt hem automatiskt, och inga växter tappas bort på vägen.']],
   ['Beta 0.540', '2 dec', ['Moderering: Knapparna Presentation och Moderera finns nu också överst på Start, som små runda knappar bredvid chatt och klocka.']],
   ['Beta 0.539', '2 dec', ['Dagens tips går nu att trycka på. Då får du en förklaring till varför tipset fungerar, till exempel varför man tar bort översta jordlagret när det är mögel på ytan.', 'Moderering: Presentationen är kortare. Rita & planera har nu tre bilder i stället för sju, och bilden om att hämta från Mitt hem är borttagen tills alla användares Mitt hem hämtas över.']],
   ['Beta 0.538', '1 dec', ['Moderering: Presentationen: knappen Tillbaka till presentationen är nu en liten rund knapp på vänster kant som inte täcker andra knappar. På identifieringssidan finns knappen Prova med exempelbild, så att du kan visa identifieringen på en dator utan att leta fram en bild.']],
