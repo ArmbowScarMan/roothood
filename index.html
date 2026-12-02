@@ -227,6 +227,7 @@ html[data-simple] .btn.sm,#tourcard .btn.sm{min-height:46px}html[data-simple] #t
 .moremenu button{all:unset;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
 .moremenu button:hover{background:var(--soft)}
 .moremenu button.danger{color:#C0392B}
+.umore .x.more{width:44px;height:44px;border-radius:50%;background:var(--soft);justify-content:center;color:var(--ink);padding:0;border:0}.umore .moremenu{bottom:auto;top:calc(100% + 6px);z-index:20}
 .qhead{display:block;margin-top:10px}
 .qhead b{display:block;font-size:16px;line-height:1.3}
 .qhead.full b{font-size:18px}
@@ -2977,6 +2978,7 @@ const demoApi = {
   async fbRead(id) { const L = store.get('demoFr', []), team = isMod(); L.forEach(r => { if (r.feedback_id === id && r.from_team !== team && !r.read_at) r.read_at = new Date().toISOString(); }); store.set('demoFr', L); },
   async fbMine() { const F = store.get('demoFb', []), R = store.get('demoFr', []); return F.filter(f => R.some(r => r.feedback_id === f.id && r.from_team)).map(f => ({ fb: f, replies: R.filter(r => r.feedback_id === f.id) })); },
   async modFbSet(id, st) { const L = store.get('demoFb', []); const x = L.find(y => y.id === id); if (x) x.status = st; store.set('demoFb', L); },
+  async adminUserSettings(id) { return { zone: 6, city: null, vis: {}, share_photos: true, notif_prefs: {}, notif_auto_weekly: false, beta_tester: true, is_pro: false, pro_status: null, push: 0, notify_hour: null, evening: false }; }, async adminSetUserSetting() { },
   async adminSetExpert(id, on, title) { const L = store.get('demoExperts', {}); L[id] = on ? (title || 'Växtexpert') : null; store.set('demoExperts', L); },
   async modUsage() { const F = ['ask', 'db', 'id', 'house', 'doc', 'care', 'comm-q', 'bed', 'experts', 'light', 'pets', 'sow']; return F.map((f, i) => ({ feature: f, users: Math.max(1, 14 - i), uses: Math.round(140 / (i + 1)) + 3 })); },
   async modUsageDays(d) { const out = []; for (let i = d - 1; i >= 0; i--) { const t = new Date(Date.now() - i * 864e5); out.push({ day: t.toISOString().slice(0, 10), users: 3 + Math.round(5 + 4 * Math.sin(i / 3) + (d - i) / 6), uses: 20 + ((i * 7) % 15) }); } return out; },
@@ -3349,8 +3351,8 @@ const sbApi = {
   async modBestCount() { const { data, error } = await sb.rpc('mod_best_count'); return error ? 0 : (data || 0); },
   async modBestDecide(pid, ok) { const { error } = await sb.rpc('mod_best_decide', { p_post: pid, p_approve: ok }); if (error) throw error; },
   async report(kind, id, reason) {
-    const { error } = await sb.from('reports').insert({ reporter_id: S.user.id, [kind === 'post' ? 'post_id' : kind === 'photo' ? 'photo_url' : 'answer_id']: id, reason });
-    if (error && kind === 'photo' && /duplicate|unique/.test(error.message || '')) return;
+    const { error } = await sb.from('reports').insert({ reporter_id: S.user.id, [kind === 'post' ? 'post_id' : kind === 'photo' ? 'photo_url' : kind === 'user' ? 'target_user' : 'answer_id']: id, reason });
+    if (error && (kind === 'photo' || kind === 'user') && /duplicate|unique/.test(error.message || '')) return;
     if (error) throw kind === 'photo' && /photo_url|target_check|reports_check/.test(error.message || '') ? new Error('REPORT_PHOTO_NOT_READY') : error;
   },
   async inbox() { const { data, error } = await sb.rpc('inbox'); if (error) throw /inbox/.test(error.message || '') ? new Error('MSG_NOT_READY') : error; return data || []; },
@@ -3381,6 +3383,8 @@ const sbApi = {
   async fbMine() { const { data, error } = await sb.rpc('my_feedback_threads'); if (error || !data) return []; const M = new Map(); data.forEach(r => { let t = M.get(r.feedback_id); if (!t) { t = { fb: { id: r.feedback_id, body: r.fb_body, photo_url: r.fb_photo, created_at: r.fb_created }, replies: [] }; M.set(r.feedback_id, t); } t.replies.push({ id: r.reply_id, feedback_id: r.feedback_id, from_team: r.from_team, body: r.body, photo_url: r.photo_url, created_at: r.created_at, read_at: r.read_at }); }); return [...M.values()]; },
   async modFb() { const { data, error } = await sb.from('feedback').select('*').order('created_at', { ascending: false }).limit(200); if (error) throw /feedback|does not exist/.test(error.message || '') ? new Error('FB_NOT_READY') : error; const ids = [...new Set((data || []).map(x => x.user_id))], pr = ids.length ? await sb.rpc('profile_names', { p_ids: ids }) : { data: [] }; return (data || []).map(x => ({ ...x, author: ((pr.data || []).find(p => p.id === x.user_id) || {}).display_name || 'Okänd' })); },
   async modFbSet(id, st) { const { error } = await sb.from('feedback').update({ status: st }).eq('id', id); if (error) throw error; },
+  async adminUserSettings(id) { const { data, error } = await sb.rpc('admin_user_settings', { p_uid: id }); if (error) throw error; return data || {}; },
+  async adminSetUserSetting(id, k, v) { const { error } = await sb.rpc('admin_set_user_setting', { p_uid: id, p_key: k, p_val: v }); if (error) throw error; },
   async adminSetExpert(id, on, title) { const { error } = await sb.rpc('admin_set_expert', { p_user: id, p_on: on, p_title: title || null, p_bio: null }); if (error) throw /admin_set_expert|does not exist/.test(error.message || '') ? new Error('Expertval är inte påslaget än. Kör SQL-filen 053-experter-admin i Supabase.') : error; },
   async modUsage(d) { const { data, error } = await sb.rpc('mod_usage', { p_days: d }); if (error) throw this._st(error); return data || []; },
   async modUsageDays(d) { const { data, error } = await sb.rpc('mod_usage_days', { p_days: d }); if (error) throw this._st(error); return data || []; },
@@ -10022,7 +10026,7 @@ function modFeedV(D) {
 async function modHide(kind, id, on) { try { await api.modHide(kind, id, on); toast(on ? 'Dolt för alla' : 'Visas igen'); } catch (e) { toast(errMsg(e)); } loadMod(); }
 async function modRole(id, role) { try { await api.setRole(id, role); toast(role === 'mod' ? 'Är nu moderator' : 'Är inte längre moderator'); } catch (e) { toast(errMsg(e)); } S.modRes = null; S.modTab = 'team'; loadMod(); }
 async function modFind(form) { S.modQ = form.mq.value.trim(); try { S.modRes = S.modQ ? await api.findUsers(S.modQ) : []; } catch (e) { S.modRes = []; toast(errMsg(e)); } render(); }
-const KIND_SV = { post: 'Inlägg', answer: 'Svar', photo: 'Foto' };
+const KIND_SV = { post: 'Inlägg', answer: 'Svar', photo: 'Foto', user: 'Person' };
 // ===== Moderator: alla användare =====
 // Statistik: hur mycket varje funktion används och av vilka
 const FEAT_EXTRA = { 'appstart': 'Appstart', 'comm-detect': 'Gemenskap: Vad är det för växt?', 'light': 'Mät ljuset', 'smart': 'Smarta tips', 'discover': 'Upptäck växter', 'hem': 'Tillbaka till Start', 'samling': 'Min samling', 'profil': 'Profil', 'vaxt': 'Växtsida', 'comm-q': 'Gemenskap: Frågor', 'comm-forum': 'Gemenskap: Forum', 'comm-swap': 'Gemenskap: Köp & sälj', 'comm-show': 'Gemenskap: Visa upp', 'comm-near': 'Gemenskap: Nära dig', 'comm-friends': 'Gemenskap: Vänner', experts: 'Fråga expert', user: 'Andras profiler', mod: 'Moderering', settings: 'Inställningar', msgs: 'Meddelanden', chat: 'Chatt', explore: 'Utforska', season: 'Säsongstips', notif: 'Notiser', learn: 'Lär dig' };
@@ -10214,7 +10218,31 @@ function modUserBar(c) {
   return `<div class="modbar mvb"><button type="button" class="mvh" aria-expanded="${mvOpen}" onclick="S.mvo=S.mvo===${jsArg(c.id)}?null:${jsArg(c.id)};keepMain()"><b>Moderatorvy</b><span class="mvr">${rl}</span>${ic('ph-caret-down', 'currentColor', 16).replace('<svg', '<svg style="margin-left:auto;transition:transform .15s;' + (mvOpen ? 'transform:rotate(180deg)' : '') + '"')}</button>${mvOpen ? `<span>${rl}${c.joined ? ' · gick med ' + new Date(c.joined).toLocaleDateString(LOC(), { day: 'numeric', month: 'long', year: 'numeric' }) : ''}${c.hidden_posts ? ` · ${c.hidden_posts} dolda inlägg` : ''}</span><span>Du ser allt, även det personen har dolt för andra.</span>
     ${isAdmin() ? (() => { const dx = DEMO ? (store.get('demoExperts', {})[c.id] || null) : null, on = DEMO ? !!dx : !!c.is_expert, tt = DEMO ? (dx || '') : (c.expert_title || '');
       return `<div class="xadm"><b>${on ? '🎓 Expert' + (tt ? ': ' + esc(tt) : '') : 'Inte expert'}</b><span>Experter svarar på Fråga expert, Växtdoktorn och Växtdetektiverna.</span><div class="wcin"><input id="xtitle" maxlength="60" placeholder="Titel, t.ex. Trädgårdsmästare" value="${esc(tt)}"><button class="btn sm" onclick="modSetExpert(${jsArg(c.id)},true)">${on ? 'Spara titel' : 'Gör till expert'}</button></div>${on ? `<button class="link3" style="margin-top:6px" onclick="modSetExpert(${jsArg(c.id)},false)">Ta bort experttiteln</button>` : ''}</div>`; })() : ''}
+    ${isAdmin() && c.id !== (S.user && S.user.id) ? ausBlock(c) : ''}
     ${c.id !== (S.user && S.user.id) ? `<button class="btn sm line ${S.del === 'hu' + c.id ? 'danger' : ''}" onclick="modHideUserFromCard(${jsArg(c.id)},${jsArg(c.display_name || '')})">${S.del === 'hu' + c.id ? 'Tryck igen: dölj allt från ' + esc(c.display_name || '') : 'Dölj allt från personen'}</button>` : ''}` : ''}</div>`;
+}
+// Admin: se och ändra en persons inställningar (ändringar loggas i admin_audit_log). Adressen visas aldrig.
+async function ausToggle(uid) { if (S.ausOpen === uid) { S.ausOpen = null; return keepMain(); } S.ausOpen = uid; S.aus = null; keepMain(); await ausLoad(uid); }
+async function ausLoad(uid) { try { S.aus = { uid, d: await api.adminUserSettings(uid) }; } catch (e) { S.aus = { uid, err: e.message || errMsg(e) }; } if (S.ausOpen === uid) keepMain(); }
+async function ausSet(uid, k, v) { try { await api.adminSetUserSetting(uid, k, v); toast('Sparat och loggat'); await ausLoad(uid); } catch (e) { toast(errMsg(e)); } }
+function ausBlock(c) {
+  const open = S.ausOpen === c.id;
+  return `<button type="button" class="btn sm line" style="margin-top:8px" aria-expanded="${open}" onclick="ausToggle(${jsArg(c.id)})">Inställningar ${open ? '▴' : '▾'}</button>${open ? ausV(c) : ''}`;
+}
+function ausV(c) {
+  if (!S.aus || S.aus.uid !== c.id) return '<span class="mut">Hämtar…</span>';
+  if (S.aus.err) return `<span class="mut">Det gick inte att hämta: ${esc(S.aus.err)}</span>`;
+  const d = S.aus.d || {}, np = d.notif_prefs || {}, id = jsArg(c.id), on = k => np[k] !== false;
+  const sw = (k, n, v) => `<button class="hvrow" role="switch" aria-checked="${v}" onclick="ausSet(${id},'${k}',${!v})"><span class="grow"><b>${n}</b></span><span class="hvsw ${v ? 'on' : ''}"><i></i></span></button>`;
+  const VL = { plants: 'Växter', pets: 'Djur', home: 'Hem', posts: 'Inlägg', wall: 'Vägg' }, VV = { all: 'alla', friends: 'vänner', none: 'ingen' };
+  const vis = Object.entries(d.vis || {}).map(([k, v]) => (VL[k] || k) + ': ' + (VV[v] || v)).join(', ') || 'standard';
+  const weekly = np.weekly === true;
+  return `<div class="setcard" style="padding:10px 12px;margin-top:8px;width:100%;box-sizing:border-box">
+  <p class="mut" style="margin:0 0 6px;font-size:12.5px">Det du ändrar här sparas direkt hos personen och loggas.</p>
+  <b style="font-size:13px">Odlingszon</b><div class="chips2" style="margin:4px 0 8px">${[1, 2, 3, 4, 5, 6, 7, 8].map(k => `<button type="button" class="${+d.zone === k ? 'on' : ''}" aria-pressed="${+d.zone === k}" onclick="ausSet(${id},'zone',${k})">${k}</button>`).join('')}</div>
+  ${sw('g_crit', 'Viktiga notiser', on('g_crit'))}${sw('g_rout', 'Skötselnotiser', on('g_rout'))}${sw('g_soc', 'Gemenskap och fynd', on('g_soc'))}${sw('quiet_on', 'Tysta timmar', np.quiet_on !== false)}${sw('evening', 'Kvällspåminnelsen', !!d.evening)}
+  <b style="font-size:13px;display:block;margin-top:8px">Skötselpåminnelse</b><div class="chips2" style="margin:4px 0 8px"><button type="button" class="${!weekly ? 'on' : ''}" onclick="ausSet(${id},'weekly',false)">Varje dag</button><button type="button" class="${weekly ? 'on' : ''}" onclick="ausSet(${id},'weekly',true)">Varje vecka</button></div>
+  <p class="mut" style="margin:6px 0 0;font-size:12.5px;line-height:1.5"><b>Bara visning:</b><br>Ort: ${d.city ? esc(d.city) : 'ingen'}<br>Push på telefonen: ${d.push > 0 ? 'påslagen (' + d.push + ' enhet' + (d.push > 1 ? 'er' : '') + (d.notify_hour != null ? ', kl ' + String(d.notify_hour).padStart(2, '0') + '.00' : '') + ')' : 'av'}<br>Visar för andra: ${esc(vis)}<br>Betatestare: ${d.beta_tester ? 'ja' : 'nej'} · Pro: ${d.is_pro ? 'ja' : 'nej'}</p></div>`;
 }
 async function modSetExpert(uid, on) { const t = (($('#xtitle') || {}).value || '').trim(); try { await api.adminSetExpert(uid, on, t || 'Växtexpert'); if (S.ucard && S.ucard.id === uid) { S.ucard.is_expert = on; if (on) S.ucard.expert_title = t || 'Växtexpert'; } toast(on ? 'Personen är nu expert' : 'Experttiteln är borttagen'); keepMain(); } catch (e) { toast(e.message || errMsg(e)); } }
 async function modHideUserFromCard(uid, name) {
@@ -10275,7 +10303,7 @@ function modTreeV(t) {
 }
 function modGroups(rows, t) {
   const byN = [...rows].sort(MOD_SORTS[S.modSort || 'n'][1]);
-  if (t === 'open') return [['Inlägg', byN.filter(r => r.kind === 'post')], ['Svar', byN.filter(r => r.kind === 'answer')], ['Foto', byN.filter(r => r.kind === 'photo')]].filter(([, L]) => L.length);
+  if (t === 'open') return [['Inlägg', byN.filter(r => r.kind === 'post')], ['Svar', byN.filter(r => r.kind === 'answer')], ['Foto', byN.filter(r => r.kind === 'photo')], ['Personer', byN.filter(r => r.kind === 'user')]].filter(([, L]) => L.length);
   return [['Dolda', byN.filter(r => r.hidden)], ['Behållna', byN.filter(r => !r.hidden && r.status === 'keep')], ['Övriga', byN.filter(r => !r.hidden && r.status !== 'keep')]].filter(([, L]) => L.length);
 }
 function modStatusGroups(D, st) {
@@ -10309,9 +10337,9 @@ function modV() {
     const seen = new Set(), rows = D.filter(r => { const k = r.kind + r.target + r.status; if (seen.has(k)) return false; seen.add(k); return true; });
     const reasons = r => D.filter(x => x.kind === r.kind && x.target === r.target).map(x => `${esc(x.reporter || 'Någon')}: ${esc(x.reason || '')}`).join(' · ');
     body = rows.length ? `<div class="pad">${modGroups(rows, t).map(([g, L]) => `<details class="mgrp" open><summary>${g} <em class="tabn">${L.length}</em></summary>${L.map(r => `<div class="card modc" style="padding:14px;margin-bottom:12px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="tag lime">${KIND_SV[r.kind] || r.kind}</span>${r.hidden ? '<span class="tag">Dolt</span>' : ''}<small class="mut">${r.n} ${r.n === 1 ? 'rapport' : 'rapporter'} · ${ago(r.created_at)}</small></div>
-      ${r.kind === 'photo' ? `<img src="${esc(r.target)}" class="zoomable" alt="Rapporterat foto" style="max-width:100%;max-height:200px;border-radius:12px;margin-top:10px;display:block;cursor:zoom-in">` : `<p style="margin:10px 0 4px">”${esc((r.excerpt || '').slice(0, 200))}”</p>`}
-      <small class="mut">Av ${esc(r.author || 'okänd')}</small><br><small class="mut">${reasons(r)}</small>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${r.status === 'open' ? `<button class="btn sm" onclick="modAct(${r.id},'hide')">${r.kind === 'photo' ? 'Ta bort bilden' : 'Dölj'}</button><button class="btn sm line" onclick="modAct(${r.id},'keep')">Behåll</button>` : r.hidden ? `<button class="btn sm line" onclick="modAct(${r.id},'unhide')">Visa igen</button>` : `<button class="btn sm" onclick="modAct(${r.id},'hide')">Dölj ändå</button>`}</div></div>`).join('')}</details>`).join('')}</div>` : `<p class="mut" style="margin:16px 18px">${t === 'open' ? 'Inga rapporter att granska. 🎉' : 'Inga hanterade rapporter än.'}</p>`;
+      ${r.kind === 'photo' ? `<img src="${esc(r.target)}" class="zoomable" alt="Rapporterat foto" style="max-width:100%;max-height:200px;border-radius:12px;margin-top:10px;display:block;cursor:zoom-in">` : r.kind === 'user' ? `<p style="margin:10px 0 4px"><b>${esc(r.author || 'okänd')}</b> har rapporterats som person.</p>` : `<p style="margin:10px 0 4px">”${esc((r.excerpt || '').slice(0, 200))}”</p>`}
+      ${r.kind === 'user' ? '' : `<small class="mut">Av ${esc(r.author || 'okänd')}</small>`}<br><small class="mut">${reasons(r)}</small>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${r.kind === 'user' ? `<button class="btn sm" onclick="modOpenUser(${jsArg(r.author_id)})">Öppna profil</button>${r.status === 'open' ? `<button class="btn sm line" onclick="modAct(${r.id},'keep')">Klar</button>` : ''}` : r.status === 'open' ? `<button class="btn sm" onclick="modAct(${r.id},'hide')">${r.kind === 'photo' ? 'Ta bort bilden' : 'Dölj'}</button><button class="btn sm line" onclick="modAct(${r.id},'keep')">Behåll</button>` : r.hidden ? `<button class="btn sm line" onclick="modAct(${r.id},'unhide')">Visa igen</button>` : `<button class="btn sm" onclick="modAct(${r.id},'hide')">Dölj ändå</button>`}</div></div>`).join('')}</details>`).join('')}</div>` : `<p class="mut" style="margin:16px 18px">${t === 'open' ? 'Inga rapporter att granska. 🎉' : 'Inga hanterade rapporter än.'}</p>`;
   } else if (t === 'best') {
     body = D.length ? `<div class="pad">${D.map(r => `<div class="card modc" style="padding:14px;margin-bottom:12px"><small class="mut">Fråga av ${esc(r.asked_by || 'okänd')} · ${ago(r.asked_at)}</small><p style="margin:8px 0 4px">”${esc((r.question || '').slice(0, 200))}”</p><small class="mut">Föreslaget bästa svar av ${esc(r.answer_author || 'okänd')}</small><p style="margin:6px 0 0;white-space:pre-line">${esc(r.answer_text || '')}</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" onclick="modBestAct(${r.post_id},true)">Godkänn</button><button class="btn sm line" onclick="modBestAct(${r.post_id},false)">Avslå</button></div></div>`).join('')}</div>` : '<p class="mut" style="margin:16px 18px">Inga svar väntar på godkännande.</p>';
   } else if (t === 'plants') {
@@ -11188,7 +11216,7 @@ async function friendRemove(id) {
 }
 function frBtns(c) {
   const st = c.friend_status || 'none', id = esc(c.id);
-  return st === 'friends' ? `<button class="btn sm line" onclick="friendRemove('${id}')">${S.del === 'fr' + c.id ? 'Bekräfta: ta bort vän' : 'Vänner ✓'}</button>`
+  return st === 'friends' ? ''
     : st === 'pending_out' ? `<button class="btn sm line" onclick="friendRemove('${id}')">${S.del === 'fr' + c.id ? 'Bekräfta: ta tillbaka' : 'Förfrågan skickad'}</button>`
     : st === 'pending_in' ? `<button class="btn sm" onclick="friendAnswer(${jsArg(String(c.friend_req))},'${id}',true)">Acceptera vän</button><button class="btn sm line" onclick="friendAnswer(${jsArg(String(c.friend_req))},'${id}',false)">Neka</button>`
     : `<button class="btn sm cop" onclick="friendAsk('${id}')">+ Lägg till vän</button>`;
@@ -11263,7 +11291,7 @@ function profPets(c, self) {
 }
 function umoreV(c) {
   const key = 'u' + c.id, open = S.more === key, blocked = (S.blocks || []).includes(c.id);
-  return `<span class="morew"><button class="x more" aria-label="Fler val" aria-expanded="${open}" onclick="S.more=S.more===${jsArg(key)}?null:${jsArg(key)};keepMain()">${ic('ph-dots-three', 'currentColor', 20)}</button>${open ? `<span class="moremenu" role="menu"><button role="menuitem" onclick="S.more=null;blockUser(${jsArg(c.id)},${!blocked})">${blocked ? 'Avblockera' : 'Blockera'}</button></span>` : ''}</span>`;
+  return `<span class="morew umore"><button class="x more" aria-label="Fler val" aria-expanded="${open}" onclick="S.more=S.more===${jsArg(key)}?null:${jsArg(key)};keepMain()">${ic('ph-dots-three', 'currentColor', 20)}</button>${open ? `<span class="moremenu" role="menu">${c.friend_status === 'friends' ? `<button role="menuitem" onclick="friendRemove(${jsArg(c.id)})">${S.del === 'fr' + c.id ? 'Tryck igen: ta bort som vän' : 'Ta bort som vän'}</button>` : ''}<button role="menuitem" onclick="S.more=null;blockUser(${jsArg(c.id)},${!blocked})">${blocked ? 'Avblockera' : 'Blockera'}</button><button role="menuitem" onclick="S.more=null;openReport('user',${jsArg(c.id)})">Rapportera</button></span>` : ''}</span>`;
 }
 function plantsSec(c, self) {
   const head = '<div class="sec"><h2>Växter</h2></div>';
@@ -18167,9 +18195,13 @@ function idAnalyze(shots) {
 }
 const ID_TR = { white: /\bvit|krämvit|kräm|albo|alba|white|snow|marble|marmor|frost|pearl|constellation|panda|n'joy|glacier|brokig|variegat/, yellow: /\bgul|guld|aurea|gold|yellow|lemon|citron|marilyn|hi-color|sunshine/, pink: /rosa|pink|\bröd|\bred\b|blush|tricolor|valentine|painted|strawberry/, dark: /mörk|svart|black|dark|velvet|burgundy|chocolate|noir|onyx/, silver: /silver|platinum|satin|exotica|argyr|\bgrå/, lime: /lime|neon|limegrön|mint|ljusgrön/ };
 const ID_PAT = { prickar: /prick|fräkn|stänk|constellation|splash/, marmor: /marmor|marble|marmorer/, sektioner: /sektion|halvt|stora vita fält|half/ };
+// Hybrider och sorter som foto-identifieringen ofta tar för en annan art, eftersom Pl@ntNet bara känner arter. Föreslås under "Vilken sort?".
+const ID_LOOK = { 'philodendron squamiferum': ["Philodendron 'Florida Ghost'", "Philodendron 'Florida Beauty'", 'Philodendron pedatum'], 'philodendron pedatum': ["Philodendron 'Florida Ghost'", "Philodendron 'Florida Beauty'", 'Philodendron squamiferum'] };
 function idSorts(p, an) {
   const key = p.latin_name.toLowerCase().replace(/ var\..*$| '.*$/, '').split(' ').slice(0, 2).join(' ');
   const L = S.plants.filter(x => { const l = x.latin_name.toLowerCase(); return l === key || l.startsWith(key + ' '); });
+  const lookIds = new Set();
+  (ID_LOOK[key] || []).forEach(n => { const q = S.plants.find(x => x.latin_name.toLowerCase() === n.toLowerCase()); if (q && !L.includes(q)) { L.push(q); lookIds.add(q.id); } });
   if (L.length < 2) return null;
   const has = k => an && an[k] > (k === 'lime' ? .5 : .02), any = an && ['white', 'yellow', 'pink', 'silver'].some(has);
   const out = L.map(x => { const t = (((x.latin_name.match(/'([^']+)'/) || [])[1] || '') + ' ' + (x.tips || '')).toLowerCase(); let sc = 0; const why = [];
@@ -18178,7 +18210,7 @@ function idSorts(p, an) {
     if (an && an.pattern && ID_PAT[an.pattern].test(t)) { sc += 1.5; why.push(an.pattern); }
     if (an && !any && !has('lime') && !Object.values(ID_TR).some(re => re.test(t))) sc += 2;
     if (!/'/.test(x.latin_name)) sc += .3;
-    return { p: x, sc, why }; });
+    return { p: x, sc, why, look: lookIds.has(x.id) }; });
   return out.sort((a, b) => b.sc - a.sc).slice(0, 6);
 }
 const ID_WORD = { white: 'vitt', yellow: 'gult', pink: 'rosa eller rött', dark: 'mörkt', silver: 'silver', lime: 'limegrönt', prickar: 'prickar', marmor: 'marmorering', sektioner: 'stora fält' };
@@ -18192,7 +18224,7 @@ function idSortV() {
   const p = matchPlant(top.latin, top.genus); if (!p) return '';
   const L = idSorts(p, S.idVar); if (!L) return '';
   return `<div class="setcard idsort"><b style="display:block;font-size:16px">Vilken sort?</b><p class="mut" style="margin:4px 0 10px"><span>${esc(idVarText(S.idVar))}</span> <span>Sorterna som liknar bilden mest står först. Det är förslag, jämför gärna med bilderna på växtens sida.</span></p>
-  <div class="nlist">${L.map((x, i) => `<button class="nrow" onclick="S.tool=null;openPlant(${x.p.id})"><span class="grow"><b>${esc(x.p.swedish_name)}${i === 0 && x.sc > 0 ? ' <em class="idband ok">Mest lik</em>' : ''}</b><span>${esc(x.p.latin_name)}${x.why.length ? ' · ' + esc(x.why.map(w => ID_WORD[w]).join(', ')) : ''}</span></span></button>`).join('')}</div>
+  <div class="nlist">${L.map((x, i) => `<button class="nrow" onclick="S.tool=null;openPlant(${x.p.id})"><span class="grow"><b>${esc(x.p.swedish_name)}${i === 0 && x.sc > 0 ? ' <em class="idband ok">Mest lik</em>' : ''}</b><span>${esc(x.p.latin_name)}${x.look ? ' · liknar, ofta förväxlad' : ''}${x.why.length ? ' · ' + esc(x.why.map(w => ID_WORD[w]).join(', ')) : ''}</span></span></button>`).join('')}</div>
   <p class="mut" style="font-size:12.5px;margin:10px 0 0">Vet du inte? Välj <b>${esc(p.swedish_name)}</b> ovan, sorten kan ändras senare på växten.</p></div>`;
 }
 const ID_SYN = [[/^calathea /, 'goeppertia '], [/^sansevieria /, 'dracaena '], [/^(plectranthus|solenostemon) scutellarioides/, 'coleus scutellarioides'], [/^senecio (rowleyanus|radicans|herreanus|ficoides|serpens|articulatus|citriformis)/, 'curio $1'], [/^schefflera elegantissima/, 'plerandra elegantissima'], [/^philodendron (bipinnatifidum|selloum)/, 'thaumatophyllum bipinnatifidum'], [/^philodendron xanadu/, 'thaumatophyllum xanadu'], [/^aloe aristata/, 'aristaloe aristata'], [/^haworthia (attenuata|fasciata|limifolia|coarctata|reinwardtii|viscosa)/, 'haworthiopsis $1'], [/^chrysalidocarpus /, 'dypsis '], [/^epipremnum pinnatum aureum/, 'epipremnum aureum'], [/^scindapsus aureus/, 'epipremnum aureum'], [/^rhoeo /, 'tradescantia '], [/^zebrina /, 'tradescantia '], [/^setcreasea /, 'tradescantia ']];
@@ -18588,7 +18620,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.549';
+const APP_VERSION = 'Beta 0.550';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
