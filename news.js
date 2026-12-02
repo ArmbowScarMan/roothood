@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.547', '2 dec', ['Moderering: Rutan Nytt i versionen ligger nu kvar tills du trycker Klart, så den inte kan missas. När en ny version har publicerats medan appen är öppen visas en ruta med knappen Uppdatera nu.']],
   ['Beta 0.546', '2 dec', ['Moderering: Ny ruta Kvällspåminnelsen under Statistik, med hur många som fick påminnelsen kl 19 varje dag (push eller mejl) och hur många som gick in i appen efteråt.']],
   ['Beta 0.545', '2 dec', ['Nya knappar på vattningspåminnelserna i Notiser: Vattnad och Skjut upp. När du skjuter upp väljer du själv om påminnelsen ska komma tillbaka om 1, 2, 3, 5 eller 7 dagar.']],
   ['Beta 0.544', '2 dec', ['Ny växt i Växtbiblioteket: Monstera obliqua \'Peru\'.', 'Rättat: När du öppnar en art i Växtbiblioteket visas inte längre en sort du har (till exempel din Monstera Thai Constellation på Monstera deliciosa-sidan) som att du har just den arten.']],
