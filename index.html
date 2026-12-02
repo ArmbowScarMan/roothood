@@ -8878,11 +8878,16 @@ function learnHits(q) {
   return out.sort((a, b) => b[0] - a[0]).slice(0, 3);
 }
 function hRow(icn, title, sub, act) { return `<button class="xrow" onclick="${act}"><span class="xic">${ic(icn, 'currentColor', 20)}</span><span class="grow"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`; }
+// ===== Namnsök: alla ord i valfri ordning, utan å/ä/ö-känslighet =====
+const wNorm = t => String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+function wHay(p) { return ' ' + wNorm([p.swedish_name, p.latin_name, p.family, p.genus, p.cultivar, ...(p.alt_names || []), ...(p.en_names || [])].join(' ')); }
+function wMatch(p, q) { const ws = wNorm(q).split(' ').filter(Boolean); if (!ws.length) return true; const h = wHay(p); return ws.every(w => h.includes(w)); }
+function wRank(p, q) { const n = wNorm(p.swedish_name), x = wNorm(q); return n === x ? 0 : n.startsWith(x) ? 1 : n.includes(x) ? 2 : 3; }
 function homeHitsV() {
   const q = (S.hq || '').trim(); S.hqN = 0; if (q.length < 2) return '';
   const ql = q.toLowerCase(), T = toolHits(q).slice(0, 4);
   const M = S.user && q.length >= 2 ? S.mine.filter(m => [m.name, m.sv, (m.details || {}).nick, m.latin].some(x => (x || '').toLowerCase().includes(ql))).slice(0, 4) : [];
-  const P = q.length >= 3 ? S.plants.filter(p => (p.swedish_name || '').toLowerCase().includes(ql) || (p.latin_name || '').toLowerCase().includes(ql)).map(p => { const n = (p.swedish_name || '').toLowerCase(); return [p, n === ql ? 0 : n.startsWith(ql) ? 1 : 2]; }).sort((a, b) => a[1] - b[1]).map(x => x[0]) : [];
+  const P = q.length >= 3 ? S.plants.filter(p => wMatch(p, q)).map(p => [p, wRank(p, q)]).sort((a, b) => a[1] - b[1]).map(x => x[0]) : [];
   const L = learnHits(q);
   S.hqN = T.length + M.length + P.length + L.length;
   const sec = (h, body) => `<div class="hqsec"><h3>${h}</h3><div class="xlist">${body}</div></div>`, out = [];
@@ -9251,7 +9256,7 @@ function dbBase(ign) { const q = S.q.trim().toLowerCase(), z = store.get('zone',
     && (!S.flight || p.light_level === S.flight)
     && (S.env === 'in' || !dbArr('fzones').length || (zoneOf(p) && S.fzones.some(k => k >= zoneOf(p)[0] && k <= zoneOf(p)[1]))) && (!dbArr('fcolor').length || (p.bloom_color || []).some(x => S.fcolor.includes(x)))
     && (!dbArr('fwater').length || S.fwater.includes(p.water_level)) && (!dbArr('fhum').length || dsHum(p.humidity).some(h => S.fhum.includes(h))) && (!dbArr('fheight').length || S.fheight.includes(dsHeightBand(p.height_cm)))
-    && (!q || (p.swedish_name + ' ' + p.latin_name + ' ' + (p.family || '') + ' ' + (p.alt_names || []).join(' ')).toLowerCase().includes(q))); }
+    && (!q || wMatch(p, q))); }
 function dbfV() { const z = store.get('zone', 0), cats = envCats(), cc = c => dbBase('cat').filter(p => p.category === c).length, tb = dbBase('type'), tc = {}; tb.forEach(p => { const g = typeOf(p); if (g) tc[g] = (tc[g] || 0) + 1; });
   const types = TYPE_ORDER.filter(g => tc[g]), chip = (on, t, a, n) => `<button class="${on ? 'on' : ''}" aria-pressed="${on}" onclick="${a};keepScroll()">${t}${n != null ? ` <small>${n}</small>` : ''}</button>`;
   const mc = (k, v, t) => chip(dbArr(k).includes(v), t, `dbTog('${k}',${typeof v === 'number' ? v : jsArg(v)})`);
@@ -9288,7 +9293,7 @@ async function xHelp(id) { const q = (S.xin || []).find(x => x.id === id); if (!
   try { const b = await (await fetch(q.photo_url)).blob(); const r = await plantnetIdentify(new File([b], 'foto.jpg', { type: b.type || 'image/jpeg' }), 'auto'); S.xh[id] = { res: r.res, demo: r.demo }; }
   catch (e) { S.xh[id] = { err: e.message || String(e) }; } keepMain(); }
 function xUse(id, txt) { const t = $('#xa' + id); if (!t) return; t.value = (t.value ? t.value.trim() + '\n' : '') + txt; t.focus(); }
-function xFind(id, v) { const L = (v || '').trim().length < 2 ? [] : S.plants.filter(p => (p.swedish_name + ' ' + p.latin_name).toLowerCase().includes(v.trim().toLowerCase())).slice(0, 6); const box = $('#xf' + id); if (box) box.innerHTML = L.map(p => `<button class="tag" onclick="xUse(${id},${jsArg('Det är ' + p.swedish_name + ' (' + p.latin_name + ').')})">${esc(p.swedish_name)} <i>${esc(p.latin_name)}</i></button>`).join(''); }
+function xFind(id, v) { const L = (v || '').trim().length < 2 ? [] : S.plants.filter(p => wMatch(p, v)).slice(0, 6); const box = $('#xf' + id); if (box) box.innerHTML = L.map(p => `<button class="tag" onclick="xUse(${id},${jsArg('Det är ' + p.swedish_name + ' (' + p.latin_name + ').')})">${esc(p.swedish_name)} <i>${esc(p.latin_name)}</i></button>`).join(''); }
 function xTools(q) { if (!xIsDet(q)) return ''; const h = (S.xh || {})[q.id] || {};
   return `<div class="xtools"><b>Verktyg för att identifiera</b>${q.photo_url ? `<button class="btn sm line" ${h.busy ? 'disabled' : ''} onclick="xHelp(${q.id})">${h.busy ? 'Söker…' : 'Förslag från Pl@ntNet'}</button>` : ''}
     ${h.err ? `<p class="mut" style="margin:6px 0 0;font-size:13px">${esc(h.err)}</p>` : ''}${h.res ? `<div class="chips2 sm" style="margin-top:6px">${h.res.map(r => `<button onclick="xUse(${q.id},${jsArg('Det ser ut att vara ' + (r.common ? r.common + ' (' + r.latin + ')' : r.latin) + '.')})">${esc(r.common || r.latin)} <small>${Math.round((r.score || 0) * 100)} %</small></button>`).join('')}</div>${h.demo ? '<small class="mut">Exempel i demoläget</small>' : ''}` : ''}
@@ -10635,7 +10640,7 @@ function bedPanelV() {
 }
 function bpickV() {
   const q = (S.bpq || '').trim().toLowerCase(), cat = S.bpcat || 'Alla', cats = ['Alla', 'Trädgård', 'Köksträdgård'];
-  const list = S.plants.filter(p => (cat === 'Alla' ? OUTDOOR.includes(p.category) : p.category === cat) && (!q || (p.swedish_name || '').toLowerCase().includes(q) || (p.latin_name || '').toLowerCase().includes(q) || (p.alt_names || []).join(' ').toLowerCase().includes(q)));
+  const list = S.plants.filter(p => (cat === 'Alla' ? OUTDOOR.includes(p.category) : p.category === cat) && (!q || wMatch(p, q)));
   const shown = list.slice(0, S.bpn || 40);
   return `<button class="close" onclick="closeModal()" aria-label="Stäng">×</button><h2>Välj växt</h2><p class="mut" style="margin:2px 0 10px;font-size:13.5px">Ur Växtbiblioteket. Avståndet är hur långt det ska vara mellan plantorna.</p>
   <div class="search" style="margin:0"><input id="bpq" type="search" placeholder="Sök, t.ex. pion, lavendel eller vinbär" value="${esc(S.bpq || '')}" oninput="S.bpq=this.value;S.bpn=40;bpRefresh()" aria-label="Sök växt"></div>
@@ -10644,7 +10649,7 @@ function bpickV() {
 }
 function bpListV(shown, total) { const LT = ['', 'Skugga', 'Halvskugga', 'Sol'];
   return `<div class="bplist">${shown.map(p => { const [h, w, cc] = pSize(p); return `<button onclick="bpPick(${p.id})">${plantPh(p)}<span class="grow"><b>${esc(p.swedish_name)}</b><i>${esc(p.latin_name || '')}</i>${natBadges(p)}${altLine(p, S.bpq)}<span class="bpm"><em>${cc} cm mellan plantorna</em>${p.row_cm ? `<em>rader ${p.row_cm} cm</em>` : ''}<em>↕ ${fmtCm(h)}</em><em>↔ ${fmtCm(w)}</em><em>${LT[lightClass(p)]}</em></span></span></button>`; }).join('')}</div>${total > shown.length ? `<button class="btn sm line wide" style="margin-top:8px" onclick="S.bpn=(S.bpn||40)+40;bpRefresh()">Visa fler (${total - shown.length} till)</button>` : ''}${total ? '' : '<p class="mut">Ingen växt hittades.</p>'}`; }
-function bpRefresh() { const q = (S.bpq || '').trim().toLowerCase(), cat = S.bpcat || 'Alla', list = S.plants.filter(p => (cat === 'Alla' ? OUTDOOR.includes(p.category) : p.category === cat) && (!q || (p.swedish_name || '').toLowerCase().includes(q) || (p.latin_name || '').toLowerCase().includes(q) || (p.alt_names || []).join(' ').toLowerCase().includes(q))); $('#bplist').innerHTML = bpListV(list.slice(0, S.bpn || 40), list.length); document.querySelectorAll('.modal .chips2.sm button').forEach(b => b.classList.toggle('on', b.textContent === cat)); }
+function bpRefresh() { const q = (S.bpq || '').trim().toLowerCase(), cat = S.bpcat || 'Alla', list = S.plants.filter(p => (cat === 'Alla' ? OUTDOOR.includes(p.category) : p.category === cat) && (!q || wMatch(p, q))); $('#bplist').innerHTML = bpListV(list.slice(0, S.bpn || 40), list.length); document.querySelectorAll('.modal .chips2.sm button').forEach(b => b.classList.toggle('on', b.textContent === cat)); }
 function bpPick(id) { const P = PL(), p = plantById(id); P.bpick = id; P.ssel = null; S.modal = null; render(); planMsg(`Tryck i rabatten där ${esc(p.swedish_name.toLowerCase())} ska stå. Ringen visar ${pSize(p)[2]} cm mellan plantorna.${isInv(p) ? ' Obs: räknas som invasiv i Sverige, låt den inte sprida sig.' : ''}`); }
 
 // ===== Rabattplanering =====
@@ -10870,7 +10875,7 @@ function bedV() {
   const a = bedArea(S.bedId); if (!a) return '';
   const it = bedItems(a), area = polyArea(a.pts), used = bedUsed(a), pct = area ? Math.round(used / area * 100) : 0, [len, dep] = bedDims(a.pts), tips = bedTips(a), lvIcon = { d: '⛔', w: '⚠️', u: 'ℹ️', s: '✅' };
   const q = (S.bq || '').trim().toLowerCase();
-  const hits = q.length > 1 ? S.plants.filter(p => ['Trädgård', 'Köksträdgård'].includes(p.category) && ((p.swedish_name || '').toLowerCase().includes(q) || (p.latin_name || '').toLowerCase().includes(q) || (p.alt_names || []).join(' ').toLowerCase().includes(q)) && !(a.bp || []).some(x => x.pid === p.id)).slice(0, 8) : [];
+  const hits = q.length > 1 ? S.plants.filter(p => ['Trädgård', 'Köksträdgård'].includes(p.category) && wMatch(p, q) && !(a.bp || []).some(x => x.pid === p.id)).slice(0, 8) : [];
   return `<button class="close" onclick="closeModal()" aria-label="Stäng">×</button><h2>Planera ${a.t === 'veg' ? 'odlingslandet' : 'rabatten'}</h2>
   <p class="mut" style="margin:2px 0 10px">${String(area).replace('.', ',')} m² · ungefär ${fmtM(len)} lång och ${fmtM(dep)} djup</p>
   <div class="search" style="margin:0"><input id="bq" type="search" placeholder="Lägg till växt, t.ex. pion eller tomat" value="${esc(S.bq || '')}" oninput="S.bq=this.value;bedRefresh()" aria-label="Sök växt"></div>
@@ -10952,7 +10957,7 @@ function bedHelpV() {
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn sm line" onclick="S.bh=null;render()">Börja om</button><button class="btn sm" onclick="S.modal='bed';render()">Tillbaka till rabatten</button></div>`;
 }
 function bedHitsV(hits) { return hits.length ? `<div class="bhits">${hits.map(p => { const [h, w, cc] = pSize(p); return `<button onclick="bedAdd(${p.id})"><b>${esc(p.swedish_name)}</b><span>${h >= 100 ? fmtM(h / 100) : h + ' cm'} · ${cc} cm mellan</span></button>`; }).join('')}</div>` : ''; }
-function bedRefresh() { const a = bedArea(S.bedId), q = (S.bq || '').trim().toLowerCase(); const hits = q.length > 1 ? S.plants.filter(p => ['Trädgård', 'Köksträdgård'].includes(p.category) && ((p.swedish_name || '').toLowerCase().includes(q) || (p.latin_name || '').toLowerCase().includes(q) || (p.alt_names || []).join(' ').toLowerCase().includes(q)) && !(a.bp || []).some(x => x.pid === p.id)).slice(0, 8) : []; $('#bhits').innerHTML = bedHitsV(hits); }
+function bedRefresh() { const a = bedArea(S.bedId), q = (S.bq || '').trim().toLowerCase(); const hits = q.length > 1 ? S.plants.filter(p => ['Trädgård', 'Köksträdgård'].includes(p.category) && wMatch(p, q) && !(a.bp || []).some(x => x.pid === p.id)).slice(0, 8) : []; $('#bhits').innerHTML = bedHitsV(hits); }
 
 // ===== Odlare att följa (influencers) =====
 // yt: YouTube-sökning på kanalnamnet; ig: Instagram-konto; web: hemsida; pod: poddnamn
@@ -12049,7 +12054,7 @@ function toolHits(q) {
 function toolHitsV() {
   const q = (S.tq || '').trim(); if (q.length < 2) return '';
   const h = toolHits(q);
-  const ql = q.toLowerCase(), P = q.length >= 3 ? S.plants.filter(p => (p.swedish_name || '').toLowerCase().includes(ql) || (p.latin_name || '').toLowerCase().includes(ql)).map(p => { const n = (p.swedish_name || '').toLowerCase(); return [p, n === ql ? 0 : n.startsWith(ql) ? 1 : n.includes(ql) ? 2 : 3]; }).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]) : [];
+  const ql = q.toLowerCase(), P = q.length >= 3 ? S.plants.filter(p => wMatch(p, q)).map(p => [p, wRank(p, q)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]) : [];
   const pv = P.length ? `<div class="sec cap2" style="margin-top:10px"><h2>Växter</h2></div><div class="xlist">${P.map(p => `<button class="xrow" onclick="openPlant(${p.id})"><span class="xic">${ic('ph-leaf', 'currentColor', 20)}</span><span class="grow"><b>${esc(p.swedish_name)}</b><small><i>${esc(p.latin_name || '')}</i></small></span></button>`).join('')}</div>` : '';
   return h.length || P.length ? `${h.length ? `<div class="xlist" style="margin-top:8px">${h.map(t => xRow(t, false)).join('')}</div>` : ''}${pv}` : `<p class="mut" style="margin:10px 2px">Hittar inget på "${esc(q)}". Prova ett annat ord, eller fråga i Snabbfråga.</p><button class="btn sm" onclick="openAsk()">Fråga i Snabbfråga</button>`;
 }
@@ -12124,7 +12129,7 @@ function dbRow(p, has) {
 function tIdx(p) { const i = TYPE_ORDER.indexOf(typeOf(p)); return i >= 0 ? i : 99; }
 function lsugInner(q) {
   const t = (q || '').trim().toLowerCase(); if (t.length < 2) return '';
-  const m = S.plants.filter(p => (p.swedish_name || '').toLowerCase().includes(t) || (p.latin_name || '').toLowerCase().includes(t)).slice(0, 6);
+  const m = S.plants.filter(p => wMatch(p, t)).slice(0, 6);
   return m.map(p => `<button type="button" class="btn sm line" onclick="lsugPick(${jsArg(p.swedish_name)})">${esc(p.swedish_name)}</button>`).join('');
 }
 function lsugPick(n) { S.lti = n; const i = document.getElementById('lti'); if (i) i.value = n; const b = document.getElementById('lsug'); if (b) b.innerHTML = ''; }
@@ -12447,7 +12452,7 @@ function setMview(v) { S.mview = v; try { store.set('mineView', v); } catch (e) 
 const mfS = () => (S.mf = S.mf || { q: '', cat: [], grp: [], light: 0, due: false, tox: false, own: false, rem: false });
 function mfHit(m) {
   const f = mfS(), p = plantOf(m);
-  if (f.q) { const q = f.q.trim().toLowerCase(); const hay = [m.name, m.latin, p && p.swedish_name, p && p.latin_name, ...((p && p.alt_names) || [])].filter(Boolean).join(' ').toLowerCase(); if (!hay.includes(q)) return false; }
+  if (f.q) { const q = f.q.trim().toLowerCase(); const hay = ' ' + wNorm([m.name, m.latin, m.sv, p && p.swedish_name, p && p.latin_name, ...((p && p.alt_names) || [])].filter(Boolean).join(' ')); if (!wNorm(q).split(' ').filter(Boolean).every(w => hay.includes(w))) return false; }
   if (f.cat.length && !f.cat.includes((p && p.category) || m.category)) return false;
   if (f.grp.length && !(p && VGRP.some(g => f.grp.includes(g[0]) && g[2](p)))) return false;
   if (f.light && !(p && p.light_level === f.light)) return false;
@@ -12627,7 +12632,7 @@ function apRow(r, i) {
 }
 function apSearchV(q) {
   q = (q || '').trim().toLowerCase(); if (q.length < 2) return '';
-  const hits = S.plants.filter(p => (p.swedish_name || '').toLowerCase().includes(q) || (p.latin_name || '').toLowerCase().includes(q) || (p.alt_names || []).join(' ').toLowerCase().includes(q)).sort((a, b) => ((a.swedish_name || '').toLowerCase().startsWith(q) ? 0 : 1) - ((b.swedish_name || '').toLowerCase().startsWith(q) ? 0 : 1)).slice(0, 8);
+  const hits = S.plants.filter(p => wMatch(p, q)).sort((a, b) => wRank(a, q) - wRank(b, q)).slice(0, 8);
   if (!hits.length) return '<p class="mut" style="font-size:13.5px;margin:8px 0 0">Ingen växt i biblioteket matchar. Prova ett annat namn eller det latinska namnet.</p>';
   return `<div class="flist" style="margin-top:8px">${hits.map(p => `<div class="idr"><div class="grow"><b>${esc(p.swedish_name)}</b><i>${esc(p.latin_name || '')}</i></div><button type="button" class="btn sm" onclick="apAddDb(${p.id})">Lägg till</button></div>`).join('')}</div>`;
 }
@@ -14712,7 +14717,7 @@ function gpFits(p, M) {
 function gpPlantList() {
   const G = GP(), M = G.data.meta, q = (G.pq || '').trim().toLowerCase();
   let L = (S.plants || []).filter(gpPoolOk);
-  if (q) L = L.filter(p => String(p.swedish_name || '').toLowerCase().includes(q) || String(p.latin_name || '').toLowerCase().includes(q) || (p.alt_names || []).some(n => String(n).toLowerCase().includes(q)));
+  if (q) L = L.filter(p => wMatch(p, q));
   const out = []; for (const p of L) { const f = gpFits(p, M); if (f !== 'nej') out.push([p, f]); }
   if (!q) out.sort((a, b) => (a[1] === 'ja' ? 0 : 1) - (b[1] === 'ja' ? 0 : 1) || (SHELF_IMG[b[0].id] ? 1 : 0) - (SHELF_IMG[a[0].id] ? 1 : 0) || String(a[0].swedish_name).localeCompare(String(b[0].swedish_name), 'sv'));
   return { list: out.slice(0, 60), n: out.length };
@@ -18514,7 +18519,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.541';
+const APP_VERSION = 'Beta 0.542';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
