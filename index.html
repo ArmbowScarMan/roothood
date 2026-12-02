@@ -12375,7 +12375,7 @@ function tile(label, value, desc, icon, color, bad) {
 }
 const cmM = n => n >= 100 ? fmtM(n / 100) : n + ' cm';
 function detail() {
-  const p = S.plants.find(x => x.id === S.sel), copies = S.mine.filter(m => m.plant_id === p.id), my = copies.find(m => m.id === S.myCur) || copies[0];
+  const p = S.plants.find(x => x.id === S.sel), copies = S.mine.filter(m => m.plant_id === p.id && (!m.latin || m.latin === p.latin_name || m.id === S.myCur)), my = copies.find(m => m.id === S.myCur) || copies[0];
   const d = my ? left(my) : null;
   const water = p.water_interval_days ? `Var ${p.water_interval_days}${ord(p.water_interval_days)} dag` : WATER[p.water_level - 1];
   const tips = [['Tips', p.tips], ['Vanliga problem', p.common_problems], ['Förökning', p.propagation], ['Odlingszon', p.hardiness_zone && 'Härdig i zon ' + p.hardiness_zone]].filter(t => t[1]);
@@ -18551,7 +18551,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.543';
+const APP_VERSION = 'Beta 0.544';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
