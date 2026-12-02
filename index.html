@@ -18586,7 +18586,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.547';
+const APP_VERSION = 'Beta 0.548';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
@@ -19441,7 +19441,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.modal) c
   const drop = () => { const a = document.activeElement; if (isSearch(a)) a.blur(); };
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.matches && e.target.matches('input[type=search]')) e.target.blur(); });
   document.addEventListener('pointerdown', e => { const a = document.activeElement; if (isSearch(a) && !(e.target.closest && e.target.closest('input,textarea,label,select'))) a.blur(); }, true);
-  document.addEventListener('scroll', () => { const a = document.activeElement; if (a && a.matches && a.matches('input[type=search]')) a.blur(); }, true);
+  // iPhone scrollar själv när ett fält får fokus. Det ska inte stänga tangentbordet, så vi väntar en stund efter fokus.
+  let lastFocusAt = 0;
+  document.addEventListener('focusin', () => { lastFocusAt = Date.now(); });
+  document.addEventListener('scroll', () => { if (Date.now() - lastFocusAt < 1200) return; const a = document.activeElement; if (a && a.matches && a.matches('input[type=search]')) a.blur(); }, true);
   window.dropKb = drop; }
 
 function tourFromSettings() { S.tool = null; S.setSub = null; go('home'); setTimeout(() => tourStart(0), 150); }
