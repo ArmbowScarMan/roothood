@@ -376,6 +376,15 @@ input.ro{opacity:.65}
 .dname i{color:var(--mut)}
 .dname .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .howto{padding:0 18px;color:var(--mut);font-size:14.5px;line-height:1.55;margin:0}
+.nwn{background:linear-gradient(0deg,rgba(227,139,99,.13),rgba(227,139,99,.13)),var(--surf);border-radius:16px;padding:11px 13px;box-shadow:var(--sh)}
+.nwn-open{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:center;width:100%;cursor:pointer}
+.nwn-open .navw{flex:0 0 44px;width:44px;height:44px;display:block}
+.nwn-open .navw>*{width:44px;height:44px;border-radius:50%}
+.nwn-open .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nwn-open .grow span{font-size:13.5px;color:var(--mut)}
+.nwn-act{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.nwn-ch{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}.nwn-ch small{color:var(--mut);font-weight:600;margin-right:2px}
+.nwn.nwdone{opacity:.45;transition:opacity .3s}
 .snooze{margin:10px 18px 0;color:var(--pri);font-size:14px;font-weight:600}
 .snooze button{border:0;background:var(--soft);color:var(--pri);font:inherit;font-weight:700;border-radius:999px;padding:6px 14px;margin-top:8px;cursor:pointer}
 .similar.others button{width:120px}
@@ -10350,13 +10359,20 @@ function actRowS(n, nw) { const k = NKEY(n), who = esc(n.who || 'Någon'), pv = 
   if (n.t === 'friend_ok') return rowS(avSmall(n.who, null, n.from), 'ph-handshake', who, 'accepterade din vänförfrågan', '', n.at, `openUser(${jsArg(n.from)})`, nw, k);
   if (n.t === 'expert') return rowS(avSmall(n.who), 'ph-graduation-cap', who, 'har svarat på din expertfråga', pv, n.at, 'openExperts()', nw, k);
   return rowS(avSmall(n.who, null, n.from), n.kind === 'listing' ? 'ph-arrows-left-right' : n.kind === 'mystery' ? 'ph-magnifying-glass' : 'ph-chat-circle', who, 'svarade på ' + (NWHAT[n.kind] || 'ditt inlägg'), pv, n.at, `goPost('${n.kind}',${n.post_id},${jsArg(n.cat || '')})`, nw, k); }
-function waterRowS(m) { return `<div class="nrow2 new nwrow" id="nw${m.id}"><button class="navw" onclick="S.tool=null;openMine(${m.id})" aria-label="Öppna ${esc(m.name)}">${myPh(m)}</button><button class="grow ntap" onclick="S.tool=null;openMine(${m.id})"><span class="nt"><b>${esc(m.name)}</b> behöver vatten idag</span><span class="np">Ligger kvar tills du vattnat</span></button><button class="btn sm nwat" onclick="notifWater(${m.id},this)">Vattna</button></div>`; }
+function waterRowS(m) { const open = `S.tool=null;openMine(${m.id})`, ch = S.nsn === m.id ? `<div class="nwn-ch"><small>Påminn mig om</small>${[1, 2, 3, 5, 7].map(n => `<button class="btn sm line" onclick="notifSnooze(${m.id},${n})">${n} ${n === 1 ? 'dag' : 'dagar'}</button>`).join('')}</div>` : '';
+  return `<div class="nwn" id="nw${m.id}"><button class="nwn-open" onclick="${open}"><span class="navw">${myPh(m)}</span><span class="grow"><b>${esc(m.name)} behöver vatten idag</b><span>Påminnelsen ligger kvar tills du har vattnat</span></span></button><div class="nwn-act"><button class="btn sm nwat" onclick="notifWater(${m.id},this)">Vattnad</button><button class="btn sm line" aria-expanded="${S.nsn === m.id}" onclick="S.nsn=S.nsn===${m.id}?null:${m.id};keepMain()">Skjut upp</button></div>${ch}</div>`; }
+function notifSnooze(id, n) {
+  const m = S.mine.find(x => x.id === id); if (!m) return; S.nsn = null;
+  const iv = ivOf(m) || 2, d = new Date(); d.setDate(d.getDate() - (iv - n));
+  const r = $('#nw' + id); if (r) r.classList.add('nwdone');
+  setTimeout(() => run(() => api.setWatered(id, d.toLocaleDateString('sv-SE')), 'Okej! Vi påminner dig om ' + n + (n === 1 ? ' dag' : ' dagar')), 350);
+}
 function notifWater(id, b) { b.disabled = true; b.innerHTML = ic(I.check, 'currentColor', 18); const r = $('#nw' + id); if (r) r.classList.add('nwdone'); setTimeout(() => water(id), 600); }
 function notifV() {
   const due = S.mine.filter(m => left(m) === 0), out = typeof outWeatherAlerts === 'function' && S.wx && S.wx.d ? outWeatherAlerts() : [], N = S.notifs, opened = notifOpenedSet();
   const what = { question: 'din fråga', thread: 'din tråd', listing: 'din annons', mystery: 'ditt detektivfall' };
   const row = (icon, title, sub, at, act, isNew, key) => `<button class="nrow ${isNew ? 'new' : 'old'}" onclick="${key ? `notifOpen(${jsArg(key)});` : ''}${act}"><span class="nic">${icon}</span><span class="grow"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</span>${at ? `<small>${ago(at)}</small>` : ''}</button>`;
-  const todo = stadUI() ? due.map(waterRowS).concat(out.map(([m, t]) => rowS(myPh(m), 'ph-cloud-sun', esc(m.name), '', esc(t.split('.')[0]), null, `S.tool=null;openMine(${m.id})`, false))) : due.map(m => row('💧', `${esc(m.name)} behöver vatten idag`, 'Påminnelsen ligger kvar tills du har vattnat', null, `S.tool=null;openMine(${m.id})`, true)).concat(out.map(([m, t]) => row('🌦️', esc(m.name), esc(t.split('.')[0]), null, `S.tool=null;openMine(${m.id})`, false)));
+  const todo = due.map(waterRowS).concat(stadUI() ? out.map(([m, t]) => rowS(myPh(m), 'ph-cloud-sun', esc(m.name), '', esc(t.split('.')[0]), null, `S.tool=null;openMine(${m.id})`, false)) : out.map(([m, t]) => row('🌦️', esc(m.name), esc(t.split('.')[0]), null, `S.tool=null;openMine(${m.id})`, false)));
   const sitN = sitNotifV(), frq = (N || []).filter(n => n.t === 'friend').map(n => `<div class="nrow new frow"><span class="nic">👋</span><span class="grow"><b>${esc(n.who || 'Någon')} vill bli din vän</b>${n.msg ? `<span>”${esc(n.msg)}”</span>` : ''}<span class="fbtns"><button class="btn sm" onclick="friendAnswer(${jsArg(String(n.req))},${jsArg(n.from)},true)">Acceptera</button><button class="btn sm line" onclick="friendAnswer(${jsArg(String(n.req))},${jsArg(n.from)},false)">Neka</button><button class="link3" onclick="openUser(${jsArg(n.from)})">Visa profil</button></span></span><small>${ago(n.at)}</small></div>`);
   const actL = (N || []).filter(n => n.t !== 'friend' && !/^sit/.test(n.t)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)), isN = n => !opened.has(NKEY(n));
   const act = stadUI() ? actL.map(n => actRowS(n, isN(n))) : actL.map(n => { const k = NKEY(n), nw = isN(n); return n.t === 'follow' ? row('🌿', `Ny fråga om ${esc(n.species)}`, `”${esc(n.body.slice(0, 90))}${n.body.length > 90 ? '…' : ''}”`, n.at, `goPost('question',${n.post_id},${jsArg(n.cat || '')})`, nw, k) : n.t === 'friend_ok' ? row('🤝', `${esc(n.who || 'Någon')} accepterade din vänförfrågan`, 'Ni är nu vänner', n.at, `openUser(${jsArg(n.from)})`, nw, k) : n.t === 'expert' ? row('🎓', `${esc(n.who || 'En expert')} har svarat på din expertfråga`, `”${esc(n.body.slice(0, 90))}${n.body.length > 90 ? '…' : ''}”`, n.at, `openExperts()`, nw, k)
@@ -18551,7 +18567,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.544';
+const APP_VERSION = 'Beta 0.545';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
