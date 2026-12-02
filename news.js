@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.549', '2 dec', ['Moderering: Rutan Moderatorvy överst på en persons profil är nu hopfälld som en smal rad. Tryck på raden för att öppna den och se roll, expertknapp och Dölj allt från personen.']],
   ['Beta 0.548', '2 dec', ['Rättat på iPhone: Fältet där du skriver din stad (odlingszon) och andra sökfält går nu att trycka i utan att tangentbordet stängs direkt.']],
   ['Beta 0.547', '2 dec', ['Moderering: Rutan Nytt i versionen ligger nu kvar tills du trycker Klart, så den inte kan missas. När en ny version har publicerats medan appen är öppen visas en ruta med knappen Uppdatera nu.']],
   ['Beta 0.546', '2 dec', ['Moderering: Ny ruta Kvällspåminnelsen under Statistik, med hur många som fick påminnelsen kl 19 varje dag (push eller mejl) och hur många som gick in i appen efteråt.']],

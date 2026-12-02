@@ -1841,6 +1841,7 @@ button,.btn,.qc{hyphens:manual}
 .modbar span{font-size:13.5px;color:var(--ink)}
 .modbar span:last-of-type{color:var(--mut);font-size:12.5px}
 .modbar .btn{margin-top:8px}
+.mvb .mvh{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:8px;cursor:pointer;min-height:24px}.mvb .mvh:focus-visible{outline:2px solid var(--pri);border-radius:8px}.mvb .mvr{font-size:13px;color:var(--mut)}.mvb .mvh+span{margin-top:6px}
 
 /* ===== Rörelse (animate-skillen): gemensamma kurvor och tider ===== */
 :root{--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-in-out:cubic-bezier(0.77,0,0.175,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1);--t-press:160ms}
@@ -10209,10 +10210,11 @@ async function modUMore() { try { const more = await api.modUsers((S.modUQ || ''
 async function modOpenUser(id) { S.modUScroll = $('#main') ? $('#main').scrollTop : 0; await openUser(id, false, true); }
 function modUserBar(c) {
   const rl = c.role === 'admin' ? 'Admin' : c.role === 'mod' ? 'Moderator' : 'Användare';
-  return `<div class="modbar"><b>Moderatorvy</b><span>${rl}${c.joined ? ' · gick med ' + new Date(c.joined).toLocaleDateString(LOC(), { day: 'numeric', month: 'long', year: 'numeric' }) : ''}${c.hidden_posts ? ` · ${c.hidden_posts} dolda inlägg` : ''}</span><span>Du ser allt, även det personen har dolt för andra.</span>
+  const mvOpen = S.mvo === c.id;
+  return `<div class="modbar mvb"><button type="button" class="mvh" aria-expanded="${mvOpen}" onclick="S.mvo=S.mvo===${jsArg(c.id)}?null:${jsArg(c.id)};keepMain()"><b>Moderatorvy</b><span class="mvr">${rl}</span>${ic('ph-caret-down', 'currentColor', 16).replace('<svg', '<svg style="margin-left:auto;transition:transform .15s;' + (mvOpen ? 'transform:rotate(180deg)' : '') + '"')}</button>${mvOpen ? `<span>${rl}${c.joined ? ' · gick med ' + new Date(c.joined).toLocaleDateString(LOC(), { day: 'numeric', month: 'long', year: 'numeric' }) : ''}${c.hidden_posts ? ` · ${c.hidden_posts} dolda inlägg` : ''}</span><span>Du ser allt, även det personen har dolt för andra.</span>
     ${isAdmin() ? (() => { const dx = DEMO ? (store.get('demoExperts', {})[c.id] || null) : null, on = DEMO ? !!dx : !!c.is_expert, tt = DEMO ? (dx || '') : (c.expert_title || '');
       return `<div class="xadm"><b>${on ? '🎓 Expert' + (tt ? ': ' + esc(tt) : '') : 'Inte expert'}</b><span>Experter svarar på Fråga expert, Växtdoktorn och Växtdetektiverna.</span><div class="wcin"><input id="xtitle" maxlength="60" placeholder="Titel, t.ex. Trädgårdsmästare" value="${esc(tt)}"><button class="btn sm" onclick="modSetExpert(${jsArg(c.id)},true)">${on ? 'Spara titel' : 'Gör till expert'}</button></div>${on ? `<button class="link3" style="margin-top:6px" onclick="modSetExpert(${jsArg(c.id)},false)">Ta bort experttiteln</button>` : ''}</div>`; })() : ''}
-    ${c.id !== (S.user && S.user.id) ? `<button class="btn sm line ${S.del === 'hu' + c.id ? 'danger' : ''}" onclick="modHideUserFromCard(${jsArg(c.id)},${jsArg(c.display_name || '')})">${S.del === 'hu' + c.id ? 'Tryck igen: dölj allt från ' + esc(c.display_name || '') : 'Dölj allt från personen'}</button>` : ''}</div>`;
+    ${c.id !== (S.user && S.user.id) ? `<button class="btn sm line ${S.del === 'hu' + c.id ? 'danger' : ''}" onclick="modHideUserFromCard(${jsArg(c.id)},${jsArg(c.display_name || '')})">${S.del === 'hu' + c.id ? 'Tryck igen: dölj allt från ' + esc(c.display_name || '') : 'Dölj allt från personen'}</button>` : ''}` : ''}</div>`;
 }
 async function modSetExpert(uid, on) { const t = (($('#xtitle') || {}).value || '').trim(); try { await api.adminSetExpert(uid, on, t || 'Växtexpert'); if (S.ucard && S.ucard.id === uid) { S.ucard.is_expert = on; if (on) S.ucard.expert_title = t || 'Växtexpert'; } toast(on ? 'Personen är nu expert' : 'Experttiteln är borttagen'); keepMain(); } catch (e) { toast(e.message || errMsg(e)); } }
 async function modHideUserFromCard(uid, name) {
@@ -18586,7 +18588,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.548';
+const APP_VERSION = 'Beta 0.549';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
