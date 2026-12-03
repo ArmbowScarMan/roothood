@@ -12613,14 +12613,27 @@ function mfBarV() {
     ${mviewBtn()}<button class="dbfb ${n ? 'on' : ''}" onclick="openModal('mf')" aria-label="Filtrera${n ? ', ' + n + ' valda' : ''}">${ic('ph-sliders-horizontal', 'currentColor', 20)}${n ? `<em>${n}</em>` : ''}</button></div>
   ${L.length ? `<div class="roomchips">${L.map(([t, a]) => `<button class="on" onclick="${a}" aria-label="Ta bort filtret ${esc(t)}">${esc(t)} ✕</button>`).join('')}<button onclick="mfClear()">Rensa</button></div>` : ''}`;
 }
+// Sortering i Min samling. Standard: den som behöver mest uppmärksamhet (vatten) först, utan påminnelse sist.
+const MSORT = [['att', 'Behöver mest först'], ['new', 'Senast tillagda'], ['old', 'Äldst tillagda'], ['az', 'Namn A–Ö'], ['za', 'Namn Ö–A'], ['gen', 'Släkte A–Ö']];
+const msortV = () => { const v = S.msort || store.get('mineSort', 'att'); return MSORT.some(o => o[0] === v) ? v : 'att'; };
+function setMsort(v) { S.msort = v; try { store.set('mineSort', v); } catch (e) { } }
+function mAttn(m) { if (m.remind !== false && sensorDry(m)) return -1e6; if (!m.interval || m.remind === false) return 1e6; const iv = ivOf(m), s0 = since(m.last_watered); return s0 == null ? -1e5 : iv - s0; }
+const mNm = m => String(m.sv || m.name || '').toLowerCase();
+const mGen = m => { const p = plantOf(m); return String((m.latin || (p && p.latin_name) || '')).trim().split(/\s+/)[0].toLowerCase(); };
+function mSorted(L) {
+  const k = msortV(), c = (a, b) => String(a).localeCompare(String(b), 'sv'), t = m => Date.parse(m.created_at) || 0;
+  const f = k === 'new' ? (a, b) => t(b) - t(a) : k === 'old' ? (a, b) => t(a) - t(b) : k === 'az' ? (a, b) => c(mNm(a), mNm(b)) : k === 'za' ? (a, b) => c(mNm(b), mNm(a)) : k === 'gen' ? (a, b) => c(mGen(a), mGen(b)) || c(mNm(a), mNm(b)) : (a, b) => mAttn(a) - mAttn(b) || c(mNm(a), mNm(b));
+  return L.slice().sort(f);
+}
 function mfV() {
   const f = mfS(), base = S.mine, cnt = fn => base.filter(fn).length;
   const chip = (on, t, a, n) => !on && n === 0 ? '' : `<button class="${on ? 'on' : ''}" aria-pressed="${on}" onclick="${a};keepScroll()">${t}${n != null ? ` <small>${n}</small>` : ''}</button>`;
   const cats = [...new Set(base.map(m => (plantOf(m) || {}).category || m.category).filter(Boolean))];
   const grps = VGRP.map(v => ({ v, n: cnt(m => { const p = plantOf(m); return p && v[2](p); }) })).filter(o => o.n || f.grp.includes(o.v[0]));
   const shownN = base.filter(mfHit).length;
-  return `<div class="mh"><h2>Filtrera din samling</h2><button class="close" onclick="closeModal()" aria-label="Stäng">×</button></div>
-  <label class="fl" style="margin-top:0">Visa bara</label><div class="chips2">${chip(f.due, 'Vattna idag', 'S.mf.due=!S.mf.due', cnt(m => left(m) === 0))}${chip(f.rem, 'Utan påminnelse', 'S.mf.rem=!S.mf.rem', cnt(m => left(m) === null))}${chip(f.tox, 'Giftiga för husdjur', 'S.mf.tox=!S.mf.tox', cnt(m => { const p = plantOf(m); return p && p.pet_safe === false; }))}${chip(f.own, 'Egna växter', 'S.mf.own=!S.mf.own', cnt(m => m.custom))}</div>
+  return `<div class="mh"><h2>Sortera och filtrera</h2><button class="close" onclick="closeModal()" aria-label="Stäng">×</button></div>
+  <label class="fl" style="margin-top:0">Sortera</label><div class="chips2">${MSORT.map(o => `<button class="${msortV() === o[0] ? 'on' : ''}" aria-pressed="${msortV() === o[0]}" onclick="setMsort('${o[0]}');keepScroll()">${o[1]}</button>`).join('')}</div>
+  <label class="fl">Visa bara</label><div class="chips2">${chip(f.due, 'Vattna idag', 'S.mf.due=!S.mf.due', cnt(m => left(m) === 0))}${chip(f.rem, 'Utan påminnelse', 'S.mf.rem=!S.mf.rem', cnt(m => left(m) === null))}${chip(f.tox, 'Giftiga för husdjur', 'S.mf.tox=!S.mf.tox', cnt(m => { const p = plantOf(m); return p && p.pet_safe === false; }))}${chip(f.own, 'Egna växter', 'S.mf.own=!S.mf.own', cnt(m => m.custom))}</div>
   ${cats.length > 1 ? `<label class="fl">Kategori <small class="mut">(välj flera)</small></label><div class="chips2">${cats.map(c => chip(f.cat.includes(c), esc(c), `mfTog('cat',${jsArg(c)})`, cnt(m => ((plantOf(m) || {}).category || m.category) === c))).join('')}</div>` : ''}
   ${grps.length ? `<label class="fl">Växtgrupp <small class="mut">(välj flera)</small></label><div class="chips2">${grps.map(o => chip(f.grp.includes(o.v[0]), o.v[1], `mfTog('grp','${o.v[0]}')`, o.n)).join('')}</div>` : ''}
   <label class="fl">Ljus</label><div class="chips2">${chip(!f.light, 'Alla', 'S.mf.light=0')}${LIGHT.map((t, i) => chip(f.light === i + 1, t, `S.mf.light=${i + 1}`, cnt(m => (plantOf(m) || {}).light_level === i + 1))).join('')}</div>
@@ -12635,7 +12648,7 @@ function mineV() {
   if (S.mroom && S.mroom !== '-' && !rooms.some(r => r.id === S.mroom)) S.mroom = null;
   const stadM = document.documentElement.getAttribute('data-ui') === 'stad';
   // Städad: "N behöver vatten idag" är en knapp som filtrerar listan till de växterna
-  const shown = (S.mroom ? S.mine.filter(m => S.mroom === '-' ? !roomOf(m) : (m.details || {}).room === S.mroom) : S.mine).filter(m => !(S.mdue && stadM) || left(m) === 0).filter(mfHit);
+  const shown = mSorted(S.mroom ? S.mine.filter(m => S.mroom === '-' ? !roomOf(m) : (m.details || {}).room === S.mroom) : S.mine).filter(m => !(S.mdue && stadM) || left(m) === 0).filter(mfHit);
   const view = S.mview || store.get('mineView', 'compact'), det = view === 'detail';
   const rows = shown.map(m => {
     if (stadM) return mrowS(m);
@@ -18699,7 +18712,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.565';
+const APP_VERSION = 'Beta 0.566';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
