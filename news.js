@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.565', '3 dec', ['Moderering: Den första färdiga 3D-bilden är utlämnad till en användare.']],
   ['Beta 0.564', '3 dec', ['Moderering: När du trycker på notisen om en ny rapport eller ett förslag hamnar du nu direkt på den nyaste rapporten, i stället för i listan.']],
   ['Beta 0.563', '3 dec', ['Moderering: Ny flik 3D-bilder med ansökningar om 3D-bild från användarna, och en knapp för att ladda hem fotot i varje rapport.']],
   ['Beta 0.562', '3 dec', ['Tillandsia seleriana har fått en ny bild i Hyllan som liknar växten bättre, med tjock bas och långa svepande blad.']],
