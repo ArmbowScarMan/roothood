@@ -1,5 +1,5 @@
 // Roothood service worker: hämtar alltid senaste versionen när nätet finns, annars sparad kopia.
-const CACHE = 'roothood-v44';
+const CACHE = 'roothood-v45';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './maskable-192.png', './maskable-512.png', './badge-96.png', './phosphor/style.css', './phosphor/Phosphor.woff2', './supabase.js', './shelf-img.js', './demo-plants.js', './news.js']; // en.js hämtas bara när engelska väljs
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
