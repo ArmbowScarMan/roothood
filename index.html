@@ -2972,6 +2972,7 @@ const demoApi = {
   async modHideUser() { return 1; },
   async modHide() {},
   async listStaff() { return [{ id: 'demo', display_name: 'Du (admin)', role: 'admin' }, { id: 'u-maria', display_name: 'Maria', role: 'mod' }]; },
+  async send3d(f) { const L = store.get('demoFb', []); L.unshift({ id: Date.now(), user_id: 'demo', author: 'Du', status: 'new', created_at: new Date().toISOString(), kind: 'other', body: f.body, photo_url: f.photo_url, view: f.view, version: APP_VERSION }); store.set('demoFb', L); },
   async sendFb(f, photos) { const L = store.get('demoFb', []), urls = []; for (const ph of [].concat(photos || []).filter(Boolean)) urls.push(await fileShrink(ph, 900, true)); const url = urls.length ? urls.join(' ') : null; L.unshift(Object.assign({ id: Date.now(), user_id: 'demo', author: 'Du', status: 'new', created_at: new Date().toISOString(), photo_url: url }, f)); store.set('demoFb', L); },
   async modFb() { return store.get('demoFb', []); },
   async fbReplies() { return store.get('demoFr', []); },
@@ -3379,6 +3380,7 @@ const sbApi = {
   async listStaff() { const { data, error } = await sb.rpc('list_staff'); if (error) throw error; return data || []; },
   _modU(e) { return /mod_user|mod_users/.test(e.message || '') && /function|schema cache|does not exist/i.test(e.message || '') ? new Error('MODU_NOT_READY') : e; },
   _st(e) { return /mod_usage|usage_daily|does not exist/.test((e && e.message) || '') ? new Error('STATS_NOT_READY') : e; },
+  async send3d(f) { const { error } = await sb.from('feedback').insert({ user_id: S.user.id, kind: 'other', body: f.body.slice(0, 4000), photo_url: f.photo_url, view: (f.view || '').slice(0, 200), version: APP_VERSION, ua: navigator.userAgent.slice(0, 300) }); if (error) throw error; },
   async sendFb(f, photos) { photos = [].concat(photos || []).filter(Boolean); for (const ph of photos) if (!(await fileShrink(ph, 900))) throw new Error('En bild kunde inte läsas. Välj en annan bild, till exempel en JPG eller PNG.'); const urls = []; for (const ph of photos) urls.push(await uploadPhoto(ph)); const { error } = await sb.from('feedback').insert(Object.assign({ user_id: S.user.id, photo_url: urls.length ? urls.join(' ') : null }, f)); if (error) throw /feedback|does not exist/.test(error.message || '') ? new Error('FB_NOT_READY') : error; },
   async fbReplies() { const { data, error } = await sb.from('feedback_replies').select('*').order('created_at', { ascending: true }).limit(2000); if (error) { if (/feedback_replies|does not exist/.test(error.message || '')) return []; throw error; } return data || []; },
   async fbReply(id, body, photo) { const { error } = await sb.rpc('feedback_reply', { p_feedback_id: id, p_body: body || '', p_photo: photo || null }); if (error) throw /feedback_reply|does not exist/.test(error.message || '') ? new Error('FR_NOT_READY') : /NOT_ALLOWED/.test(error.message || '') ? new Error('FR_DENIED') : error; },
@@ -3568,12 +3570,32 @@ function applyNick(m) { const d = m.details || {}; m.baseName = m.name; m.baseLa
 function sciHtml(lat) { const k = (lat || '').indexOf(" '"); return k > 0 ? `<i>${esc(lat.slice(0, k))}</i> ${esc(lat.slice(k + 1))}` : `<i>${esc(lat || '')}</i>`; }
 function nameHtml(m) { return m.latin ? `<span class="sci">${sciHtml(m.latin)}</span><small class="svn">${esc(m.sv || m.name)}</small>` : esc(m.name); }
 function sortSuggest(m) { const p = plantById(m.plant_id), g = p ? genusOf(p) : ((m.baseLatin || m.latin || '').split(' ')[0]); if (!g) return []; const sp = p && p.species ? p.species : ((p && p.latin_name) || '').split(' ')[1]; return [...new Set(S.plants.filter(x => genusOf(x) === g && x.cultivar && (!sp || (x.latin_name || '').includes(sp))).map(x => x.cultivar))].sort((a, b) => a.localeCompare(b, 'sv')); }
+// ===== Ansök om 3D-bild av din egen växt (kommer in i Nyckelpigan som en rapport) =====
+const d3State = m => ((m && m.details) || {}).d3 || '';
+const d3Photo = m => m && (m.own || (m.photos || []).slice(-1)[0] || null);
+async function apply3d(id) {
+  const m = myItem(id), url = d3Photo(m); if (!m || !url) return toast('Lägg till ett foto på växten först');
+  if (d3State(m)) return toast('Du har redan ansökt om en 3D-bild av den här växten');
+  S.busy = true; render();
+  try { await api.send3d({ body: '3D-bild: ' + (m.name || 'växt') + (m.latin ? ' (' + m.latin + ')' : '') + '\nAnsökan om 3D-bild av användarens egen växt. Fotot är bifogat.', photo_url: url, view: 'Min växt #' + id });
+    const d = Object.assign({}, m.details || {}, { d3: 'asked', d3_at: new Date().toISOString().slice(0, 10) }); await api.saveDetails(id, d); m.details = d; S.mine = await api.mine();
+    S.modal = null; toast('Tack! Vi gör din 3D-bild och lägger den på växten när den är klar'); }
+  catch (e) { toast(errMsg(e)); } S.busy = false; render(); }
+function d3Offer(id) { const m = myItem(id); if (!m || d3State(m) || !d3Photo(m)) return; S.d3id = id; S.modal = 'd3'; render(); }
+function d3V() { const m = myItem(S.d3id); if (!m) return '';
+  return `<div class="mh"><h2>3D-bild av din växt?</h2><button class="close" onclick="closeModal()" aria-label="Stäng">×</button></div>
+  <p style="margin:0 0 10px">Vi kan göra en 3D-illustration av just din ${esc(m.name)}, med samma blad, kruka och form som på ditt foto. Den läggs som foto på din växt och syns bara för dig som din egen.</p>
+  <button class="btn wide" ${S.busy ? 'disabled' : ''} onclick="apply3d(${m.id})">${S.busy ? 'Skickar…' : 'Ansök om 3D-bild'}</button>
+  <button class="link3" style="margin:8px auto 0;display:block" onclick="closeModal()">Inte nu</button>`; }
+function d3Row(m) { const st = d3State(m); if (!m.photos.length && !m.own) return '';
+  return `<div class="d3row" style="margin:12px 18px 0;padding:12px;border-radius:14px;background:var(--surf)"><b>3D-bild av din växt</b>${st === 'done' ? '<p class="mut" style="margin:4px 0 0;font-size:13px">Din 3D-bild är klar. Du hittar den bland dina foton.</p>' : st ? '<p class="mut" style="margin:4px 0 0;font-size:13px">Ansökan skickad. Vi lägger bilden bland dina foton när den är klar.</p>' : `<p class="mut" style="margin:4px 0 8px;font-size:13px">Vi gör en 3D-illustration av just din växt, med samma kruka och form som på fotot.</p><button class="btn sm" onclick="apply3d(${m.id})">Ansök om 3D-bild</button>`}</div>`; }
 async function addMyPhoto(id, inp) {
   const f = inp && inp.files && inp.files[0]; if (!f) return;
   await run(async () => {
     const url = await api.uploadOwn(f), m = myItem(id);
     await api.setPhotos(id, { photo_url: url, show_own: true, photos: m.photos.concat([url]) });
   }, 'Fotot är sparat. Andra ser det när det har granskats');
+  d3Offer(id);
 }
 function pickMyPhoto(id, i) { const m = myItem(id); S.del = null; run(() => api.setPhotos(id, { photo_url: m.photos[i], show_own: true }), 'Det fotot visas nu'); }
 function showDbPhoto(id) { S.del = null; run(() => api.setPhotos(id, { show_own: false }), 'Databasens foto visas nu. Dina foton finns kvar.'); }
@@ -3925,7 +3947,7 @@ function pdetV() {
   const d = S.pd, outd = OUTDOOR.includes(m.category || (plantById(m.plant_id) || {}).category), pot = outd ? ['Kruka', 'Ampel', 'Upp och ner'].includes(d.place) : (!d.place || !['Rabatt', 'Odlingslåda', 'I vatten', 'I marken'].includes(d.place)), pp = plantById(m.plant_id), ps = pp ? pSize(pp) : null;
   return `<div class="mh"><h2>${nameHtml(m)}</h2><button class="close" onclick="closeDetails()" aria-label="Stäng">×</button></div>
   <div class="pdform">
-  ${S.pdNew ? `<p class="mut" style="margin:0 0 10px;font-size:14px">${esc(m.name)} finns nu i din samling. Berätta lite om den, så blir råden bättre. Du kan hoppa över och fylla i senare.</p>` : ''}
+  ${S.pdNew ? `<p class="mut" style="margin:0 0 10px;font-size:14px">${esc(m.name)} finns nu i din samling. Berätta lite om den, så blir råden bättre. Du kan hoppa över och fylla i senare.</p>${d3State(m) || !d3Photo(m) ? '' : `<div style="margin:0 0 12px;padding:12px;border-radius:14px;background:var(--surf)"><b>3D-bild av din växt?</b><p class="mut" style="margin:4px 0 8px;font-size:13px">Vi gör en 3D-illustration av just din växt, med samma kruka och form som på fotot.</p><button class="btn sm" onclick="apply3d(${m.id})">Ansök om 3D-bild</button></div>`}` : ''}
   <div class="two"><div><label class="fl" for="pdsort" style="margin-top:0">Sort</label><input id="pdsort" maxlength="60" autocomplete="off" placeholder="t.ex. ${esc((sortSuggest(m)[0]) || 'Gyllene Kitajka')}" value="${esc(d.sort || '')}" oninput="S.pd.sort=this.value;pdPrev();sortSug()"></div>
   <div><label class="fl" for="pdnick" style="margin-top:0">Svenskt namn</label><input id="pdnick" maxlength="60" placeholder="${esc(m.baseName || m.name)}" value="${esc(d.nick || '')}" oninput="S.pd.nick=this.value;pdPrev()"></div></div>
   <div id="sortsug">${sortSugHtml(m, d.sort)}</div>
@@ -8115,6 +8137,7 @@ function galleryV(my) {
   return `<div class="sec"><h2>Mina foton</h2>${my.photos.length > 1 ? `<button class="link3" onclick="openTimeline(${my.id})">${ic('ph-film-strip', 'currentColor', 15)} Tidslinje</button><button class="link3" onclick="openBA(${my.id})">${ic('ph-arrows-left-right', 'currentColor', 15)} Före/efter</button>` : ''}${my.photos.length ? (my.photo ? `<button class="link3" onclick="showDbPhoto(${my.id})">Visa databasens foto</button>` : '<span class="mut" style="font-size:13px">Databasens foto visas</span>') : ''}</div>
   <div class="gallery">${my.photos.map((u, i) => `<div class="gimg ${my.photo === u ? 'on' : ''}"><button class="gpick" onclick="pickMyPhoto(${my.id},${i})" aria-label="Visa foto ${i + 1} för växten"><img src="${esc(u)}" alt="" loading="lazy"></button>${my.photo === u ? `<span class="gsel">${ic(I.check, 'currentColor', 13)}</span>` : ''}<button class="gdel ${S.del === 'ph' + i ? 'sure' : ''}" onclick="delMyPhoto(${my.id},${i})" aria-label="Ta bort foto ${i + 1}">${S.del === 'ph' + i ? 'Ta bort?' : '×'}</button></div>`).join('')}
   <label onclick="photoPick(event,this)" class="gadd">${ic(CAM, 'currentColor', 22)}<span>Lägg till foto</span><input type="file" accept="image/*" class="sr" onchange="addMyPhoto(${my.id}, this)"></label></div>
+  ${d3Row(my)}
   ${my.photos.length ? '<p class="mut" style="font-size:13px;margin:8px 18px 0">Tryck på ett foto för att visa det för växten. Alla dina foton sparas. Andra kan se dem under "Andras bilder" (ändra i Inställningar).</p>' : ''}`;
 }
 function remindCheck() { return `<label class="remrow" style="margin-top:12px;font-weight:400"><input type="checkbox" ${newRemind() ? 'checked' : ''} onchange="S.addRemind=this.checked"><span><b>Påminn mig när den behöver vatten</b><span class="mut">Bocka ur om du hellre sköter vattningen själv</span></span></label>`; }
@@ -8781,7 +8804,7 @@ function render() {
     if (keepY != null) m.scrollTop = keepY;
   }
   render.vk = vkey;
-  $('#ov').innerHTML = S.modal ? `<div class="ov" onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true">${S.modal === 'newver' ? newVerV() : S.modal === 'tip' ? tipModal() : S.modal === 'gpaddpl' ? gpAddPlModal() : S.modal === 'gpimp' ? gpImpModal() : S.modal === 'gpnew' ? gpNewModal() : S.modal === 'gplist' ? gpListModal() : S.modal === 'export' ? exportV() : S.modal === 'ckdue' ? ckDueV() : S.modal === 'repot' ? repotV() : S.modal === 'cal' ? calV() : S.modal === 'trip' ? tripV() : S.modal === 'bloomnow' ? bloomNowV() : S.modal === 'cleanup' ? cleanV() : S.modal === 'ba' ? baV() : S.modal === 'nbrake' ? nbrakeV() : S.modal === 'shareplant' ? sharePlantV() : S.modal === 'watch' ? watchV() : S.modal === 'hvis' ? hvisV() : S.modal === 'soilv' ? jordV() : S.modal === 'pmeas' ? pmeasV() : S.modal === 'psview' ? psViewV() : S.modal === 'duelist' ? dueListV() : S.modal === 'addfr' ? addFriendV() : S.modal === 'alltools' ? allToolsModalV() : S.modal === 'testmsg' ? testerMsgV() : S.modal === 'zonepick' ? zonePickV() : S.modal === 'namepick' ? namePickV() : S.modal === 'scanres' ? scanResV() : S.modal === 'simplepick' ? simplePickV() : S.modal === 'helpme' ? helpMeV() : S.modal === 'support' ? supportV() : S.modal === 'prointro' ? proIntroV() : S.modal === 'dsf' ? dsfV() : S.modal === 'dbf' ? dbfV() : S.modal === 'mf' ? mfV() : S.modal === 'fb' ? fbV() : S.modal === 'pushask' ? pushAskV() : S.modal === 'sowc' ? sowCropV() : S.modal === 'sowadd' ? sowAddV() : S.modal === 'allpl' ? allPlV() : S.modal === 'tline' ? tlineV() : S.modal === 'qadd' ? qaddV() : S.modal === 'askq' ? askQV() : S.modal === 'login' ? loginV() : S.modal === 'report' ? reportV() : S.modal === 'myplant' ? myplantV() : S.modal === 'photo' ? lbV() : S.modal === 'newpw' ? newPwV() : S.modal === 'upd' ? updV() : S.modal === 'hhelp' ? helpHouseV() : S.modal === 'chelp' ? helpCommV() : S.modal === 'pdet' ? pdetV() : S.modal === 'homecfg' ? homeCfgV() : S.modal === 'room' ? roomFormV() : S.modal === 'pickroom' ? pickRoomSheet() : S.modal === 'planpick' ? planPickV() : S.modal === 'roof' ? roofV() : S.modal === 'temple' ? templeV() : S.modal === 'addp' ? addpV() : S.modal === 'flr' ? flrV() : S.modal === 'frask' ? friendAskV() : S.modal === 'dup' ? dupV() : S.modal === 'pro' ? proV() : S.modal === 'bed' ? bedV() :
+  $('#ov').innerHTML = S.modal ? `<div class="ov" onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true">${S.modal === 'newver' ? newVerV() : S.modal === 'tip' ? tipModal() : S.modal === 'gpaddpl' ? gpAddPlModal() : S.modal === 'gpimp' ? gpImpModal() : S.modal === 'gpnew' ? gpNewModal() : S.modal === 'gplist' ? gpListModal() : S.modal === 'export' ? exportV() : S.modal === 'ckdue' ? ckDueV() : S.modal === 'repot' ? repotV() : S.modal === 'cal' ? calV() : S.modal === 'trip' ? tripV() : S.modal === 'bloomnow' ? bloomNowV() : S.modal === 'cleanup' ? cleanV() : S.modal === 'ba' ? baV() : S.modal === 'nbrake' ? nbrakeV() : S.modal === 'shareplant' ? sharePlantV() : S.modal === 'watch' ? watchV() : S.modal === 'hvis' ? hvisV() : S.modal === 'soilv' ? jordV() : S.modal === 'pmeas' ? pmeasV() : S.modal === 'psview' ? psViewV() : S.modal === 'duelist' ? dueListV() : S.modal === 'addfr' ? addFriendV() : S.modal === 'alltools' ? allToolsModalV() : S.modal === 'testmsg' ? testerMsgV() : S.modal === 'zonepick' ? zonePickV() : S.modal === 'namepick' ? namePickV() : S.modal === 'scanres' ? scanResV() : S.modal === 'simplepick' ? simplePickV() : S.modal === 'helpme' ? helpMeV() : S.modal === 'support' ? supportV() : S.modal === 'prointro' ? proIntroV() : S.modal === 'dsf' ? dsfV() : S.modal === 'dbf' ? dbfV() : S.modal === 'mf' ? mfV() : S.modal === 'd3' ? d3V() : S.modal === 'fb' ? fbV() : S.modal === 'pushask' ? pushAskV() : S.modal === 'sowc' ? sowCropV() : S.modal === 'sowadd' ? sowAddV() : S.modal === 'allpl' ? allPlV() : S.modal === 'tline' ? tlineV() : S.modal === 'qadd' ? qaddV() : S.modal === 'askq' ? askQV() : S.modal === 'login' ? loginV() : S.modal === 'report' ? reportV() : S.modal === 'myplant' ? myplantV() : S.modal === 'photo' ? lbV() : S.modal === 'newpw' ? newPwV() : S.modal === 'upd' ? updV() : S.modal === 'hhelp' ? helpHouseV() : S.modal === 'chelp' ? helpCommV() : S.modal === 'pdet' ? pdetV() : S.modal === 'homecfg' ? homeCfgV() : S.modal === 'room' ? roomFormV() : S.modal === 'pickroom' ? pickRoomSheet() : S.modal === 'planpick' ? planPickV() : S.modal === 'roof' ? roofV() : S.modal === 'temple' ? templeV() : S.modal === 'addp' ? addpV() : S.modal === 'flr' ? flrV() : S.modal === 'frask' ? friendAskV() : S.modal === 'dup' ? dupV() : S.modal === 'pro' ? proV() : S.modal === 'bed' ? bedV() :
   S.modal === 'shord' ? shordV() : S.modal === 'bedhelp' ? bedHelpV() : S.modal === 'bpick' ? bpickV() : addV()}</div></div>` : '';
   iconize($('#ov')); sheetAnim();
   if (keepM != null) { const nm = document.querySelector('#ov .modal'); if (nm) nm.scrollTop = keepM; } render.mk = S.modal;
@@ -18671,7 +18694,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.559';
+const APP_VERSION = 'Beta 0.560';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
