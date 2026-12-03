@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.556', '3 dec', ['Lägg till egen växt: när du skriver namnet visas växter som redan finns i växtbiblioteket under fältet, med en knapp för att lägga till dem direkt. Då slipper du skapa en växt som redan finns.']],
   ['Beta 0.555', '3 dec', ['Vi har gjort det lättare för oss att felsöka notiser som inte öppnar appen när du trycker på dem.']],
   ['Beta 0.554', '3 dec', ['Snyggare Notiser: under Lästa visas nu bara de 5 senaste, resten ligger bakom Visa äldre. Knappen Rensa lästa tar bort lästa notiser från listan, och lästa notiser som är äldre än 14 dagar visas inte längre. Avslutade passningar försvinner när du har läst dem eller efter 3 dagar.']],
   ['Beta 0.553', '3 dec', ['Rättat: När du trycker på en notis öppnas appen nu alltid, även om den låg i bakgrunden, och du kommer till rätt sida.']],

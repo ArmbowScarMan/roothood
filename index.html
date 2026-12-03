@@ -2588,6 +2588,7 @@ body.talon{overflow:hidden}
 /* Rita & planera: rad 2 visar en mjuk kant när det finns mer att dra fram, och är kompaktare på smala skärmar */
 .gpbar2.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - var(--stw,0px) - 40px),transparent calc(100% - var(--stw,0px) - 2px),#000 calc(100% - var(--stw,0px)));mask-image:linear-gradient(to right,#000 calc(100% - var(--stw,0px) - 40px),transparent calc(100% - var(--stw,0px) - 2px),#000 calc(100% - var(--stw,0px)))}
 @media (max-width:400px){.gpbar2{gap:5px}.gpbar2 .gpf{padding:0 5px;font-size:12.5px}.gpbar2 .gpf input{width:36px;font-size:14px}.gpbar2 select.gpf{max-width:118px;text-overflow:ellipsis}.gpbar2 .gpseg button{padding:0 7px}}
+.nhits{margin:-4px 0 14px;background:var(--surf);border-radius:14px;padding:10px 12px;box-shadow:var(--sh)}.nhits>b{display:block;font-size:13px;margin-bottom:4px}.nhr{display:flex;align-items:center;gap:10px;padding:6px 0}.nhr .grow{min-width:0}.nhr small{display:block;color:var(--mut);font-size:12.5px}
 </style>  <script src="shelf-img.js"></script>
   <script src="demo-plants.js"></script>
   <script src="news.js"></script>
@@ -8148,6 +8149,30 @@ function plantRow(f) {
     family: f.family || null, genus: f.genus || null, species: f.species || null, cultivar: f.cultivar || null
   };
 }
+// Träffar i växtbiblioteket medan man skriver namnet, så att man inte skapar en växt som redan finns
+function nameHits() {
+  const e = $('#nhits'); if (!e) return;
+  const q = ($('#cname') || {}).value || '';
+  if (wNorm(q).length < 2) { e.innerHTML = ''; return; }
+  const dest = (document.querySelector('input[name=dest]:checked') || {}).value || S.addDest || 'mine';
+  const L = (S.plants || []).filter(p => wMatch(p, q)).sort((a, b) => wRank(a, q) - wRank(b, q) || String(a.swedish_name).localeCompare(String(b.swedish_name), 'sv')).slice(0, 5);
+  e.innerHTML = L.length ? `<div class="nhits"><b>Finns redan i växtbiblioteket</b>${L.map(p => `<div class="nhr"><span class="grow"><b>${esc(p.swedish_name)}</b>${p.latin_name ? `<small>${esc(p.latin_name)}</small>` : ''}</span>${dest === 'db' ? '<small>Finns redan</small>' : `<button type="button" class="btn sm" onclick="nameAdd(${p.id})">Lägg till</button>`}</div>`).join('')}</div>` : '';
+}
+document.addEventListener('change', e => { if (e.target && e.target.name === 'dest') nameHits(); });
+async function nameAdd(id) {
+  const p = (S.plants || []).find(x => x.id === id); if (!p) return;
+  if (!S.user) return openModal('login');
+  const dest = (document.querySelector('input[name=dest]:checked') || {}).value || 'mine';
+  if (dest === 'wish') {
+    S.modal = null; if (!isWish(p.id)) await toggleWish(p.id); toast(p.swedish_name + ' ligger nu på önskelistan');
+    S.ap = null; S.mtab = 'wish'; S.tab = 'mine'; S.tool = null; S.sel = null; render(); return;
+  }
+  if (overLimit()) { S.limitHit = true; return openModal('pro'); }
+  const ph = S.ap && S.ap.file, sh = !!(S.ap && S.ap.share);
+  S.modal = null;
+  await run(() => api.addMine(p, ph, sh), p.swedish_name + ' finns nu i din samling' + invNote(p));
+  S.ap = null; photoWarnCheck(); afterAdd();
+}
 async function saveCustom(form) {
   const d = Object.fromEntries(new FormData(form));
   const t = k => (d[k] || '').trim() || null;
@@ -12651,14 +12676,15 @@ function loginV() {
 }
 function addV() {
   const T = S.prefillTax || {};
-  setTimeout(syncLatin);
+  setTimeout(() => { syncLatin(); nameHits(); });
   const opts = (arr, sel) => arr.map((t, i) => `<option value="${i + 1}" ${i + 1 === sel ? 'selected' : ''}>${t}</option>`).join('');
   return `<div class="mh"><h2>Lägg till egen växt</h2><button class="close" onclick="closeModal()" aria-label="Stäng">×</button></div>
   <div id="apbox">${apBox()}</div>
   <form onsubmit="event.preventDefault();saveCustom(this)">
   <div class="destpick" role="radiogroup" aria-label="Var ska växten hamna?"><b>Var ska den hamna?</b><div class="chips2">${[['mine', 'I min samling'], ['wish', 'På önskelistan'], ['db', 'Bara i växtbiblioteket']].map(([k, n]) => `<label class="dchip"><input type="radio" name="dest" value="${k}" ${(S.addDest || 'mine') === k ? 'checked' : ''} onchange="S.addDest=this.value"><span>${n}</span></label>`).join('')}</div><p class="mut" style="margin:6px 0 0;font-size:12.5px">Växten läggs alltid till i växtbiblioteket. En moderator granskar den innan andra kan se den.</p></div>
-  <label>Namn<input name="name" id="cname" required maxlength="60" value="${esc(S.prefill)}" placeholder="t.ex. Elefantöra" oninput="const c=$('#samelat');if(c&&c.checked)$('#clatin').value=this.value;syncLatin()"></label>
+  <label>Namn<input name="name" id="cname" required maxlength="60" value="${esc(S.prefill)}" placeholder="t.ex. Elefantöra" oninput="const c=$('#samelat');if(c&&c.checked)$('#clatin').value=this.value;syncLatin();nameHits()"></label>
   <p class="mut" id="nameprev" style="margin:-8px 0 12px;font-size:13px"></p>
+  <div id="nhits"></div>
   <div class="taxbox"><b>Vetenskaplig indelning (valfritt)</b>
   <div class="row2"><label>Släkte<input name="genus" id="cgenus" maxlength="40" placeholder="t.ex. Philodendron" value="${esc(T.genus || '')}" oninput="syncLatin()"></label>
   <label>Art<input name="species" id="cspecies" maxlength="60" placeholder="t.ex. erubescens" value="${esc(T.species || '')}" oninput="syncLatin()"></label></div>
@@ -18633,7 +18659,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.555';
+const APP_VERSION = 'Beta 0.556';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
