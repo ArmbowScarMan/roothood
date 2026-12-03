@@ -13258,6 +13258,22 @@ function ctabFade(bar) { if (bar) bar.classList.toggle('more', bar.scrollLeft + 
     const ind = document.querySelector('.stadtabs .ctabind'), m = ind && /translateX\(([-\d.]+)px\)/.exec(ind.style.transform || ''); if (m) ctabLastM.c = { l: +m[1], w: ind.offsetWidth };
     setCtab(L[j]); }, { passive: true });
 })();
+// Svep på en egen växts sida: höger = nästa växt i samlingen, vänster = föregående (samma ordning och filter som i Min samling).
+function mSwipeList() { const base = S.mroom ? S.mine.filter(m => S.mroom === '-' ? !roomOf(m) : (m.details || {}).room === S.mroom) : S.mine; return mSorted(base).filter(mfHit).filter(m => m.plant_id && S.plants.some(p => p.id === m.plant_id)); }
+function mSwipeGo(dir) {
+  const L = mSwipeList(), i = L.findIndex(m => m.id === S.myCur), n = L[i + dir]; if (i < 0 || !n) return false;
+  const mn = $('#main'); try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { }
+  openMine(n.id);
+  const m2 = $('#main'); if (m2) { m2.style.transition = 'none'; m2.style.transform = `translateX(${dir * -36}px)`; m2.style.opacity = '.2'; requestAnimationFrame(() => requestAnimationFrame(() => { m2.style.transition = 'transform .22s ease, opacity .22s ease'; m2.style.transform = ''; m2.style.opacity = ''; setTimeout(() => { m2.style.transition = ''; }, 260); })); }
+  return true; }
+(function () {
+  let sx = 0, sy = 0, t0 = 0, ok = false;
+  const hScroll = el => { for (let e = el; e && e !== document.body; e = e.parentElement) { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)) return true; const cs = getComputedStyle(e); if (/(auto|scroll)/.test(cs.overflowX) && e.scrollWidth > e.clientWidth + 4) return true; } return false; };
+  document.addEventListener('touchstart', e => { ok = !!(S.sel && S.myCur && !S.modal && !S.tool) && !hScroll(e.target); if (!ok) return; const t = e.touches[0]; sx = t.clientX; sy = t.clientY; t0 = Date.now(); }, { passive: true });
+  document.addEventListener('touchend', e => { if (!ok) return; ok = false; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Date.now() - t0 > 800 || Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+    if (!S.sel || !S.myCur || S.modal) return; mSwipeGo(dx > 0 ? 1 : -1); }, { passive: true });
+})();
 // Flikar med färre än TAB_MIN inlägg göms tills det finns några, så Gemenskap inte ser tomt ut. Vald flik göms aldrig.
 const TAB_MIN = 3;
 function tabThin(k) {
@@ -18716,7 +18732,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.570';
+const APP_VERSION = 'Beta 0.571';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
