@@ -149,7 +149,7 @@ Deno.serve(async (req) => {
     let ok = 0;
     for (const pr of prs || []) {
       if (!allowed((pr.notif_prefs || {}) as Prefs, "soc")) continue;
-      ok += await pushTo(db, pr.id, { title: "Ny annons: " + (post.title || hit.get(pr.id)), body: post.category + (post.city ? " i " + post.city : "") + ". Tryck för att se annonsen.", url: APP_URL + "?listing=" + post.id, tag: "roothood-watch-" + post.id });
+      ok += await pushTo(db, pr.id, { title: "Ny annons: " + (post.title || hit.get(pr.id)), body: post.category + (post.city ? " i " + post.city : "") + ".", url: APP_URL + "?listing=" + post.id, tag: "roothood-watch-" + post.id });
     }
     return json({ sent: ok });
   }
@@ -172,7 +172,7 @@ Deno.serve(async (req) => {
     else if (body.event === "friend_req") { title = "Ny vänförfrågan 🌿"; text = name + " vill bli din vän" + (body.text ? ": " + body.text : ""); }
     else if (body.event === "friend_ok") { title = "Ny vän 🌱"; text = name + " accepterade din vänförfrågan"; }
     // Växtpassning: förfrågan till passaren, svar och avslut till den andra
-    else if (body.event === "sit_req") { title = "Växtpassning 🪴"; text = name + " ber dig passa sina växter" + (body.text ? " " + body.text : "") + ". Tryck för att svara."; }
+    else if (body.event === "sit_req") { title = "Växtpassning 🪴"; text = name + " ber dig passa sina växter" + (body.text ? " " + body.text : "") + "."; }
     else if (body.event === "sit_ok") { title = "Växtpassning 🤝"; text = name + " passar dina växter"; }
     else if (body.event === "sit_no") { title = "Växtpassning"; text = name + " tackade nej till att passa dina växter"; }
     else if (body.event === "sit_end") { title = "Växtpassning"; text = name + " avslutade passningen"; }

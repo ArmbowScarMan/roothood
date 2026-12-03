@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.554', '3 dec', ['Snyggare Notiser: under Lästa visas nu bara de 5 senaste, resten ligger bakom Visa äldre. Knappen Rensa lästa tar bort lästa notiser från listan, och lästa notiser som är äldre än 14 dagar visas inte längre. Avslutade passningar försvinner när du har läst dem eller efter 3 dagar.']],
   ['Beta 0.553', '3 dec', ['Rättat: När du trycker på en notis öppnas appen nu alltid, även om den låg i bakgrunden, och du kommer till rätt sida.']],
   ['Beta 0.552', '3 dec', ['Rättat: När du håller in en växt på hyllan kommer det inte längre upp en bildmeny (Öppna bild, Kopiera bild och så vidare) på Android.', 'Ny hyllbild: Monstera obliqua \'Peru\' har fått en egen bild på hyllan.']],
   ['Beta 0.551', '2 dec', ['Rättat: När du trycker på en notis, till exempel om ett nytt meddelande, öppnas appen nu på rätt sida även om den har legat i bakgrunden. Förut kunde ingenting hända.', 'Moderering: Under Statistik → Identifiering finns en ny ruta, Vanligaste förväxlingar. Den visar vilka växter identifieringen först svarade och vilken sort folk sedan valde i stället. Det sparas bara växtnamnen, ingen användare och inget foto.']],

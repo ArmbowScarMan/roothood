@@ -7992,7 +7992,7 @@ function sitReqCard() {
 }
 // Notisrader för passning (förfrågningar med knappar, svar och avslut)
 function sitNotifV() {
-  const N = (S.notifs || []).filter(n => /^sit/.test(n.t)); if (!N.length) return '';
+  const op = notifOpenedSet(), hd = notifHidSet(), N = (S.notifs || []).filter(n => /^sit/.test(n.t) && (n.t === 'sit' || (!op.has(NKEY(n)) && !hd.has(NKEY(n)) && nAgeD(n) <= 3))); if (!N.length) return '';
   const row = n => n.t === 'sit' ? `<div class="nrow new frow"><span class="nic">🪴</span><span class="grow"><b>${ulink(n.from, n.who, 'En vän')} ber dig passa ${esc(sitWhat(n))}</b><span>${esc(sitSpan(n))}</span>${sitReqBtns(n)}</span><small>${ago(n.at)}</small></div>`
     : `<button class="nrow old" onclick="notifOpen(${jsArg(NKEY(n))});openSit()"><span class="nic">${n.t === 'sit_ans' ? (n.ok ? '🤝' : '🙅') : '🛑'}</span><span class="grow"><b>${esc(n.who || 'Någon')} ${n.t === 'sit_ans' ? (n.ok ? 'passar dina växter' : 'tackade nej till att passa dina växter') : n.owner ? 'avslutade passningen av dina växter' : 'avslutade passningen av sina växter'}</b><span>${esc(sitSpan(n))}</span></span><small>${ago(n.at)}</small></button>`;
   return `<div class="sec"><h2>Växtpassning</h2></div><div class="pad nlist">${N.map(row).join('')}</div>`;
@@ -9824,6 +9824,10 @@ function notifSeen() { return store.get('notifSeen', 0); }
 const NKEY = n => [n.t || n.kind || '', n.post_id || n.req || '', n.at || ''].join('|');
 function notifArr() { let a = null; try { a = store.get('notifOpened', null); } catch (e) {} if (Array.isArray(a)) return a; if (S.notifs == null) return []; a = (S.notifs || []).filter(n => Date.parse(n.at) <= notifSeen()).map(NKEY); try { store.set('notifOpened', a); } catch (e) {} return a; }
 function notifOpenedSet() { return new Set(notifArr()); }
+// Lästa notiser kan döljas på den här enheten. Lästa notiser äldre än 14 dagar visas inte alls.
+function notifHidSet() { let a = null; try { a = store.get('notifHidden', []); } catch (e) {} return new Set(Array.isArray(a) ? a : []); }
+const nAgeD = n => (Date.now() - Date.parse(n.at)) / 864e5;
+function notifClearRead() { const o = notifOpenedSet(), h = [...notifHidSet()]; (S.notifs || []).forEach(n => { if (n.t === 'friend' || n.pending || n.t === 'sit') return; const k = NKEY(n); if (o.has(k) && !h.includes(k)) h.push(k); }); try { store.set('notifHidden', h.slice(-400)); } catch (e) { console.warn('Roothood:', e); } S.nOld = false; keepMain(); toast('Lästa notiser är borttagna från listan'); }
 function notifOpen(k) { const a = notifArr(); if (!a.includes(k)) { a.push(k); try { store.set('notifOpened', a.slice(-400)); } catch (e) {} } }
 function notifUnseen() { const o = notifOpenedSet(); return (S.notifs || []).filter(n => n.pending || !o.has(NKEY(n))).length; }
 async function followHits() {
@@ -10410,7 +10414,7 @@ function notifV() {
   const row = (icon, title, sub, at, act, isNew, key) => `<button class="nrow ${isNew ? 'new' : 'old'}" onclick="${key ? `notifOpen(${jsArg(key)});` : ''}${act}"><span class="nic">${icon}</span><span class="grow"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</span>${at ? `<small>${ago(at)}</small>` : ''}</button>`;
   const todo = due.map(waterRowS).concat(stadUI() ? out.map(([m, t]) => rowS(myPh(m), 'ph-cloud-sun', esc(m.name), '', esc(t.split('.')[0]), null, `S.tool=null;openMine(${m.id})`, false)) : out.map(([m, t]) => row('🌦️', esc(m.name), esc(t.split('.')[0]), null, `S.tool=null;openMine(${m.id})`, false)));
   const sitN = sitNotifV(), frq = (N || []).filter(n => n.t === 'friend').map(n => `<div class="nrow new frow"><span class="nic">👋</span><span class="grow"><b>${esc(n.who || 'Någon')} vill bli din vän</b>${n.msg ? `<span>”${esc(n.msg)}”</span>` : ''}<span class="fbtns"><button class="btn sm" onclick="friendAnswer(${jsArg(String(n.req))},${jsArg(n.from)},true)">Acceptera</button><button class="btn sm line" onclick="friendAnswer(${jsArg(String(n.req))},${jsArg(n.from)},false)">Neka</button><button class="link3" onclick="openUser(${jsArg(n.from)})">Visa profil</button></span></span><small>${ago(n.at)}</small></div>`);
-  const actL = (N || []).filter(n => n.t !== 'friend' && !/^sit/.test(n.t)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)), isN = n => !opened.has(NKEY(n));
+  const hid = notifHidSet(), actL = (N || []).filter(n => n.t !== 'friend' && !/^sit/.test(n.t) && !hid.has(NKEY(n)) && !(opened.has(NKEY(n)) && nAgeD(n) > 14)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)), isN = n => !opened.has(NKEY(n));
   const act = stadUI() ? actL.map(n => actRowS(n, isN(n))) : actL.map(n => { const k = NKEY(n), nw = isN(n); return n.t === 'follow' ? row('🌿', `Ny fråga om ${esc(n.species)}`, `”${esc(n.body.slice(0, 90))}${n.body.length > 90 ? '…' : ''}”`, n.at, `goPost('question',${n.post_id},${jsArg(n.cat || '')})`, nw, k) : n.t === 'friend_ok' ? row('🤝', `${esc(n.who || 'Någon')} accepterade din vänförfrågan`, 'Ni är nu vänner', n.at, `openUser(${jsArg(n.from)})`, nw, k) : n.t === 'expert' ? row('🎓', `${esc(n.who || 'En expert')} har svarat på din expertfråga`, `”${esc(n.body.slice(0, 90))}${n.body.length > 90 ? '…' : ''}”`, n.at, `openExperts()`, nw, k)
     : row(n.kind === 'mystery' ? '🔎' : n.kind === 'listing' ? '🔁' : '💬', `${esc(n.who || 'Någon')} svarade på ${what[n.kind] || 'ditt inlägg'}`, `”${esc(n.body.slice(0, 90))}${n.body.length > 90 ? '…' : ''}”${n.ptitle ? ` · ${esc(n.ptitle.slice(0, 40))}` : ''}`, n.at, `goPost('${n.kind}',${n.post_id},${jsArg(n.cat || '')})`, nw, k); });
   const unreadChats = (S.inbox || []).filter(c => c.unread);
@@ -10425,12 +10429,14 @@ function notifV() {
   ${isMod() && S.modOpen ? `<div class="sec"><h2>Moderering</h2></div><div class="pad nlist"><button class="nrow new" onclick="openMod('open')"><span class="nic">🛡️</span><span class="grow"><b>${S.modOpen} ${S.modOpen === 1 ? 'rapport väntar' : 'rapporter väntar'}</b><span>Tryck för att granska</span></span></button></div>` : ''}
   ${stadN ? '' : fbRow}
   ${(() => { const nw = act.filter((x, i) => isN(actL[i])), old = act.filter((x, i) => !isN(actL[i]));
+    const oldBlk = cls => { const shown = S.nOld ? old : old.slice(0, 5), more = old.length - 5;
+      return `<div class="sec"><h2>Lästa</h2>${old.length ? '<button class="viewall" onclick="notifClearRead()">Rensa lästa</button>' : ''}</div><div class="pad ${cls}">${N == null ? '<p class="mut">Hämtar…</p>' : old.length ? shown.join('') + (more > 0 ? `<button class="btn sm line" style="margin:10px 0 0" onclick="S.nOld=${!S.nOld};keepMain()">${S.nOld ? 'Visa färre' : 'Visa äldre (' + more + ')'}</button>` : '') : '<p class="mut" style="margin:0">Inga lästa notiser ännu. När någon svarar på dina frågor, trådar, annonser eller detektivfall syns det här.</p>'}</div>`; };
     // Städad: vattning överst under Idag, sedan nya och lästa
     if (stadUI()) return `${todo.length ? `<div class="sec"><h2>Idag</h2></div><div class="pad nlist2">${todo.join('')}</div>` : ''}
     ${nw.length ? `<div class="sec"><h2>Nya</h2></div><div class="pad nlist2">${nw.join('')}</div>` : !todo.length ? `<div class="pad"><p class="mut" style="margin:6px 0 0">Inga nya notiser.</p></div>` : ''}
-    <div class="sec"><h2>Lästa</h2></div><div class="pad nlist2">${N == null ? '<p class="mut">Hämtar…</p>' : old.length ? old.join('') : '<p class="mut" style="margin:0">Inga lästa notiser ännu. När någon svarar på dina frågor, trådar, annonser eller detektivfall syns det här.</p>'}</div>`;
+    ${oldBlk('nlist2')}`;
     return `${nw.length || todo.length ? `<div class="sec"><h2>Nya <span class="ncount">${nw.length + todo.length}</span></h2>${nw.length ? '<button class="viewall" onclick="notifAllRead()">✓ Markera alla som lästa</button>' : ''}</div><div class="pad nlist">${nw.join('')}${todo.length && nw.length ? '<p class="nsub">Att göra idag</p>' : ''}${todo.join('')}</div>` : `<div class="pad"><p class="mut" style="margin:6px 0 0">Inga nya notiser.</p></div>`}
-    <div class="sec"><h2>Lästa</h2></div><div class="pad nlist">${N == null ? '<p class="mut">Hämtar…</p>' : old.length ? old.join('') : '<p class="mut" style="margin:0">Inga lästa notiser ännu. När någon svarar på dina frågor, trådar, annonser eller detektivfall syns det här.</p>'}</div>`; })()}
+    ${oldBlk('nlist')}`; })()}
   ${stadN ? fbRow : ''}
   <p class="mut" style="font-size:12.5px;margin:14px 18px 24px">Notiser i mobilen när du inte har appen öppen gäller än så länge bara vattning.</p>`;
 }
@@ -18627,7 +18633,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.553';
+const APP_VERSION = 'Beta 0.554';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
