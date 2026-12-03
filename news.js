@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.567', '3 dec', ['3D-bilder du får tillbaka från oss visas nu i mindre storlek med hela växten synlig mot en mjuk bakgrund. När du trycker på bilden förstoras den med bakgrunden kvar.']],
   ['Beta 0.566', '3 dec', ['Min samling sorteras nu automatiskt så att växterna som behöver vatten mest ligger överst. Under reglagen bredvid sökrutan kan du i stället sortera på senast tillagda, äldst tillagda, namn eller släkte, och ditt val sparas.']],
   ['Beta 0.565', '3 dec', ['Moderering: Den första färdiga 3D-bilden är utlämnad till en användare.']],
   ['Beta 0.564', '3 dec', ['Moderering: När du trycker på notisen om en ny rapport eller ett förslag hamnar du nu direkt på den nyaste rapporten, i stället för i listan.']],
