@@ -1,5 +1,6 @@
 window.NEWS = [
-  ['Beta 0.560', '3 dec', ['Alla luftväxter (Tillandsia) har fått nya bilder i Hyllan. De står nu i olika hållare, till exempel på korkbark, i snäckor, i glaskulor eller hängande, i stället för i kruka.', 'Du kan nu ansöka om en 3D-bild av din egen växt. Vi gör en illustration med samma blad, kruka och form som på ditt foto. Ansök när du lägger till ett foto, eller under Mina foton på växten.']],
+  ['Beta 0.561', '3 dec', ['Du kan nu ansöka om en 3D-bild av ditt foto. Tryck på 3D-märket på ett foto under Mina foton, eller ansök när du lägger till fotot. Vi gör en 3D-illustration med samma blad, kruka och form som på just det fotot. Du kan ansöka en gång per foto.']],
+  ['Beta 0.560', '3 dec', ['Alla luftväxter (Tillandsia) har fått nya bilder i Hyllan. De står nu i olika hållare, till exempel på korkbark, i snäckor, i glaskulor eller hängande, i stället för i kruka.']],
   ['Beta 0.559', '3 dec', ['Moderering: Statistiken har fått ett reglage för timmar. Tryck på Timmar och dra mellan 1 och 48 timmar.']],
   ['Beta 0.558', '3 dec', ['Raden på Start visar nu också när någon har sått eller skördat något. Du väljer själv vem som får se det under Profil, Vem ser vad, Sådd och skörd.']],
   ['Beta 0.557', '3 dec', ['Luftväxter (Tillandsia) har fått ett eget formulär: i stället för kruka och jord väljer du hur den sitter, till exempel fri på hylla, på bark, hängande eller i glas. Sortlistan är dessutom ändrad till en rad som du sveper i sidled och som filtrerar medan du skriver.']],

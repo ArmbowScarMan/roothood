@@ -726,7 +726,7 @@ button,[role=tab],.nrow,.prow,.setrow,.upl,label.tog{-webkit-user-select:none;us
 .gpick img{width:100%;height:100%;object-fit:cover;display:block}
 .gimg.on .gpick{box-shadow:0 0 0 3px var(--pri)}
 .gsel{position:absolute;left:6px;top:6px;width:22px;height:22px;border-radius:50%;background:var(--pri);color:var(--onpri);display:grid;place-items:center}
-.gdel{position:absolute;right:4px;top:4px;min-width:24px;height:24px;border-radius:12px;border:0;background:rgba(0,0,0,.55);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:0 6px}
+.g3d{position:absolute;left:4px;bottom:4px;min-width:30px;height:22px;border-radius:11px;border:0;background:rgba(0,0,0,.55);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:0 7px}.g3d.on{background:var(--acc)}.gdel{position:absolute;right:4px;top:4px;min-width:24px;height:24px;border-radius:12px;border:0;background:rgba(0,0,0,.55);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:0 6px}
 .gdel.sure{background:var(--acc);font-size:11.5px}
 .gadd{flex:none;width:96px;height:96px;border-radius:18px;border:2px dashed var(--pri2);background:var(--surf);color:var(--pri);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:700;cursor:pointer;text-align:center}
 .gadd:focus-within{outline:2px solid var(--pri)}
@@ -3571,24 +3571,25 @@ function sciHtml(lat) { const k = (lat || '').indexOf(" '"); return k > 0 ? `<i>
 function nameHtml(m) { return m.latin ? `<span class="sci">${sciHtml(m.latin)}</span><small class="svn">${esc(m.sv || m.name)}</small>` : esc(m.name); }
 function sortSuggest(m) { const p = plantById(m.plant_id), g = p ? genusOf(p) : ((m.baseLatin || m.latin || '').split(' ')[0]); if (!g) return []; const sp = p && p.species ? p.species : ((p && p.latin_name) || '').split(' ')[1]; return [...new Set(S.plants.filter(x => genusOf(x) === g && x.cultivar && (!sp || (x.latin_name || '').includes(sp))).map(x => x.cultivar))].sort((a, b) => a.localeCompare(b, 'sv')); }
 // ===== Ansök om 3D-bild av din egen växt (kommer in i Nyckelpigan som en rapport) =====
-const d3State = m => ((m && m.details) || {}).d3 || '';
-const d3Photo = m => m && (m.own || (m.photos || []).slice(-1)[0] || null);
-async function apply3d(id) {
-  const m = myItem(id), url = d3Photo(m); if (!m || !url) return toast('Lägg till ett foto på växten först');
-  if (d3State(m)) return toast('Du har redan ansökt om en 3D-bild av den här växten');
+const d3Map = m => { const v = ((m && m.details) || {}).d3; return v && typeof v === 'object' ? v : {}; };
+const d3State = (m, url) => d3Map(m)[url || d3Photo(m)] || '';
+const d3Photo = m => m && (m.photo || m.own || (m.photos || []).slice(-1)[0] || null);
+async function apply3d(id, i) {
+  const m = myItem(id), url = i == null ? d3Photo(m) : (m && m.photos[i]); if (!m || !url) return toast('Lägg till ett foto på växten först');
+  if (d3State(m, url)) return toast('Du har redan ansökt om en 3D-bild av det här fotot');
   S.busy = true; render();
-  try { await api.send3d({ body: '3D-bild: ' + (m.name || 'växt') + (m.latin ? ' (' + m.latin + ')' : '') + '\nAnsökan om 3D-bild av användarens egen växt. Fotot är bifogat.', photo_url: url, view: 'Min växt #' + id });
-    const d = Object.assign({}, m.details || {}, { d3: 'asked', d3_at: new Date().toISOString().slice(0, 10) }); await api.saveDetails(id, d); m.details = d; S.mine = await api.mine();
+  try { await api.send3d({ body: '3D-bild: ' + (m.name || 'växt') + (m.latin ? ' (' + m.latin + ')' : '') + '\nAnsökan om 3D-bild baserad på det bifogade fotot.', photo_url: url, view: 'Min växt #' + id });
+    const d = Object.assign({}, m.details || {}, { d3: Object.assign({}, d3Map(m), { [url]: 'asked' }) }); await api.saveDetails(id, d); m.details = d; S.mine = await api.mine();
     S.modal = null; toast('Tack! Vi gör din 3D-bild och lägger den på växten när den är klar'); }
   catch (e) { toast(errMsg(e)); } S.busy = false; render(); }
-function d3Offer(id) { const m = myItem(id); if (!m || d3State(m) || !d3Photo(m)) return; S.d3id = id; S.modal = 'd3'; render(); }
+function d3Offer(id) { const m = myItem(id), u = m && (m.photos || []).slice(-1)[0]; if (!m || !u || d3State(m, u)) return; S.d3id = id; S.d3i = m.photos.length - 1; S.modal = 'd3'; render(); }
 function d3V() { const m = myItem(S.d3id); if (!m) return '';
   return `<div class="mh"><h2>3D-bild av din växt?</h2><button class="close" onclick="closeModal()" aria-label="Stäng">×</button></div>
-  <p style="margin:0 0 10px">Vi kan göra en 3D-illustration av just din ${esc(m.name)}, med samma blad, kruka och form som på ditt foto. Den läggs som foto på din växt och syns bara för dig som din egen.</p>
-  <button class="btn wide" ${S.busy ? 'disabled' : ''} onclick="apply3d(${m.id})">${S.busy ? 'Skickar…' : 'Ansök om 3D-bild'}</button>
+  <p style="margin:0 0 10px">Vi kan göra en 3D-illustration av just din ${esc(m.name)}, med samma blad, kruka och form som på fotot du la till. Den läggs som foto på din växt och syns bara för dig som din egen.</p>
+  <button class="btn wide" ${S.busy ? 'disabled' : ''} onclick="apply3d(${m.id},${S.d3i})">${S.busy ? 'Skickar…' : 'Ansök om 3D-bild'}</button>
   <button class="link3" style="margin:8px auto 0;display:block" onclick="closeModal()">Inte nu</button>`; }
-function d3Row(m) { const st = d3State(m); if (!m.photos.length && !m.own) return '';
-  return `<div class="d3row" style="margin:12px 18px 0;padding:12px;border-radius:14px;background:var(--surf)"><b>3D-bild av din växt</b>${st === 'done' ? '<p class="mut" style="margin:4px 0 0;font-size:13px">Din 3D-bild är klar. Du hittar den bland dina foton.</p>' : st ? '<p class="mut" style="margin:4px 0 0;font-size:13px">Ansökan skickad. Vi lägger bilden bland dina foton när den är klar.</p>' : `<p class="mut" style="margin:4px 0 8px;font-size:13px">Vi gör en 3D-illustration av just din växt, med samma kruka och form som på fotot.</p><button class="btn sm" onclick="apply3d(${m.id})">Ansök om 3D-bild</button>`}</div>`; }
+function d3Row(m) { const st = d3State(m); if (!d3Photo(m)) return '';
+  return `<div class="d3row" style="margin:12px 18px 0;padding:12px;border-radius:14px;background:var(--surf)"><b>3D-bild av ditt foto</b>${st === 'done' ? '<p class="mut" style="margin:4px 0 0;font-size:13px">Den 3D-bilden är klar. Du hittar den bland dina foton.</p>' : st ? '<p class="mut" style="margin:4px 0 0;font-size:13px">Ansökan skickad för det fotot. Vi lägger bilden bland dina foton när den är klar. Du kan ansöka om en 3D-bild per foto.</p>' : `<p class="mut" style="margin:4px 0 8px;font-size:13px">Vi gör en 3D-illustration med samma blad, kruka och form som på fotot som visas. Du kan ansöka en gång per foto, och trycka på 3D-märket på ett foto för att välja det.</p><button class="btn sm" onclick="apply3d(${m.id})">Ansök om 3D-bild</button>`}</div>`; }
 async function addMyPhoto(id, inp) {
   const f = inp && inp.files && inp.files[0]; if (!f) return;
   await run(async () => {
@@ -8135,7 +8136,7 @@ function tlineV() {
 }
 function galleryV(my) {
   return `<div class="sec"><h2>Mina foton</h2>${my.photos.length > 1 ? `<button class="link3" onclick="openTimeline(${my.id})">${ic('ph-film-strip', 'currentColor', 15)} Tidslinje</button><button class="link3" onclick="openBA(${my.id})">${ic('ph-arrows-left-right', 'currentColor', 15)} Före/efter</button>` : ''}${my.photos.length ? (my.photo ? `<button class="link3" onclick="showDbPhoto(${my.id})">Visa databasens foto</button>` : '<span class="mut" style="font-size:13px">Databasens foto visas</span>') : ''}</div>
-  <div class="gallery">${my.photos.map((u, i) => `<div class="gimg ${my.photo === u ? 'on' : ''}"><button class="gpick" onclick="pickMyPhoto(${my.id},${i})" aria-label="Visa foto ${i + 1} för växten"><img src="${esc(u)}" alt="" loading="lazy"></button>${my.photo === u ? `<span class="gsel">${ic(I.check, 'currentColor', 13)}</span>` : ''}<button class="gdel ${S.del === 'ph' + i ? 'sure' : ''}" onclick="delMyPhoto(${my.id},${i})" aria-label="Ta bort foto ${i + 1}">${S.del === 'ph' + i ? 'Ta bort?' : '×'}</button></div>`).join('')}
+  <div class="gallery">${my.photos.map((u, i) => `<div class="gimg ${my.photo === u ? 'on' : ''}"><button class="gpick" onclick="pickMyPhoto(${my.id},${i})" aria-label="Visa foto ${i + 1} för växten"><img src="${esc(u)}" alt="" loading="lazy"></button>${my.photo === u ? `<span class="gsel">${ic(I.check, 'currentColor', 13)}</span>` : ''}<button class="g3d ${d3State(my, u) ? 'on' : ''}" onclick="apply3d(${my.id},${i})" aria-label="${d3State(my, u) === 'done' ? '3D-bild klar för foto ' + (i + 1) : d3State(my, u) ? 'Ansökan skickad för foto ' + (i + 1) : 'Ansök om 3D-bild av foto ' + (i + 1)}">${d3State(my, u) === 'done' ? '3D ✓' : d3State(my, u) ? '3D…' : '3D'}</button><button class="gdel ${S.del === 'ph' + i ? 'sure' : ''}" onclick="delMyPhoto(${my.id},${i})" aria-label="Ta bort foto ${i + 1}">${S.del === 'ph' + i ? 'Ta bort?' : '×'}</button></div>`).join('')}
   <label onclick="photoPick(event,this)" class="gadd">${ic(CAM, 'currentColor', 22)}<span>Lägg till foto</span><input type="file" accept="image/*" class="sr" onchange="addMyPhoto(${my.id}, this)"></label></div>
   ${d3Row(my)}
   ${my.photos.length ? '<p class="mut" style="font-size:13px;margin:8px 18px 0">Tryck på ett foto för att visa det för växten. Alla dina foton sparas. Andra kan se dem under "Andras bilder" (ändra i Inställningar).</p>' : ''}`;
@@ -18694,7 +18695,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.560';
+const APP_VERSION = 'Beta 0.561';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
