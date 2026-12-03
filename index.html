@@ -10015,6 +10015,7 @@ function chatV() {
   <form class="chatf" onsubmit="event.preventDefault();sendChat()">${dmPhotoBtn()}<button type="button" class="circ" style="width:40px;height:40px;font-size:18px" onclick="emoToggle(event)" aria-label="Egna emojis">🌿</button><textarea id="dmt" rows="1" maxlength="1000" placeholder="Meddelande" oninput="S.dmDraft=this.value;dmGrow(this)">${esc(S.dmDraft || '')}</textarea><button class="btn sm" ${S.chatBusy ? 'disabled' : ''}>Skicka</button></form></div></div>`;
 }
 // ===== Moderering =====
+function openNewFb() { openMod('nyckl'); S.fbFocus = 'n'; }
 function openFbReplies() {
   openMod('nyckl'); S.fbFocus = 'r';
   // När du öppnat svaren räknas de som lästa, så att notisen försvinner
@@ -10039,6 +10040,7 @@ async function loadMod() {
     else if (t === 'home') { const [pl, fb] = await Promise.all([api.modPlants().catch(() => []), api.modFb().catch(() => [])]); S.modData = { plants: (pl || []).length, fb: fb || [] }; }
     else if (t === 'kpi') S.modData = await api.modKpi();
     else if (t === 'users') { S.modData = await api.modUsers(S.modUQ || '', 0); S.modUMore = S.modData.length >= (DEMO ? 1e9 : 100); S.modUN = await api.modUserCount().catch(() => null); }
+    if (S.fbFocus === 'n') { const hit = (Array.isArray(S.modData) ? S.modData : []).filter(f => f.status === 'new').sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0]; S.fbFocus = hit ? hit.id : null; S.fbScroll = !!hit; }
     if (S.fbFocus === 'r') { const un = new Set((S.modFr || []).filter(r => !r.from_team && !r.read_at).map(r => r.feedback_id)); const hit = (Array.isArray(S.modData) ? S.modData : []).filter(f => un.has(f.id)).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0]; S.fbFocus = hit ? hit.id : null; S.fbScroll = !!hit; }
     S.modErr = null; S.modOpen = await api.modOpen(); S.modBestN = await api.modBestCount();
   } catch (e) { S.modData = []; S.modErr = e.message === 'MODU_NOT_READY' ? 'Användarlistan är inte påslagen än. Kör SQL-filen 051-moderator-anvandare i Supabase.' : e.message === 'STATS_NOT_READY' ? (msPer().h ? 'Statistik per timme är inte påslagen än. Kör SQL-filen 060-statistik-per-timme i Supabase.' : 'Statistiken är inte påslagen än. Kör SQL-filen 055-statistik i Supabase.') : e.message === 'FB_NOT_READY' ? 'Feedback är inte påslagen än. Kör SQL-filen 056-feedback i Supabase.' : e.message === 'MOD_NOT_READY' || /mod_|NOT_MOD/.test(e.message || '') ? 'Modereringen går inte att använda just nu.' : errMsg(e); }
@@ -10483,7 +10485,7 @@ function notifV() {
   const unreadChats = (S.inbox || []).filter(c => c.unread);
   // Felrapporter för admin: i Städad en kompakt rad längst ner, annars där den alltid har legat
   const stadN = document.documentElement.getAttribute('data-ui') === 'stad';
-  const fbRow = S.inboxC && S.inboxC.fb ? `<div class="sec"><h2>Felrapporter</h2></div><div class="pad nlist"><button class="nrow ${stadN ? 'old' : 'new'}" onclick="openMod('err')"><span class="nic">🐞</span><span class="grow"><b>${S.inboxC.fb} ${S.inboxC.fb === 1 ? 'ny rapport eller förslag' : 'nya rapporter och förslag'}</b><span>Tryck för att läsa och svara</span></span></button></div>` : '';
+  const fbRow = S.inboxC && S.inboxC.fb ? `<div class="sec"><h2>Felrapporter</h2></div><div class="pad nlist"><button class="nrow ${stadN ? 'old' : 'new'}" onclick="openNewFb()"><span class="nic">🐞</span><span class="grow"><b>${S.inboxC.fb} ${S.inboxC.fb === 1 ? 'ny rapport eller förslag' : 'nya rapporter och förslag'}</b><span>Tryck för att läsa och svara</span></span></button></div>` : '';
   return `${topbar('Notiser', 'S.tool=null;render()', stadUI() && N && N.some(n => !opened.has(NKEY(n))) ? '<button class="tlink" onclick="notifAllRead()">Markera alla som lästa</button>' : '')}
   ${S.notifErr ? retryBox('loadNotifs().then(render)') : ''}
   ${sitN}${frq.length ? `<div class="sec"><h2>Vänförfrågningar</h2></div><div class="pad nlist">${frq.join('')}</div>` : ''}
@@ -18697,7 +18699,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.563';
+const APP_VERSION = 'Beta 0.564';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
