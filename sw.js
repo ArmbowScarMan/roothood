@@ -1,5 +1,5 @@
 // Roothood service worker: hämtar alltid senaste versionen när nätet finns, annars sparad kopia.
-const CACHE = 'roothood-v28';
+const CACHE = 'roothood-v29';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './maskable-192.png', './maskable-512.png', './badge-96.png', './phosphor/style.css', './phosphor/Phosphor.woff2', './supabase.js', './shelf-img.js', './demo-plants.js', './news.js']; // en.js hämtas bara när engelska väljs
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
@@ -28,7 +28,8 @@ self.addEventListener('push', e => {
     data: { url: d.url || './?tab=mine', tool: d.tool || null }
   }));
 });
-// Tryck på notisen: öppna Min samling (eller växla till appen om den redan är öppen)
+// Tryck på notisen: är appen synlig byter vi sida direkt. Annars öppnar vi appen på nytt på rätt sida
+// (på Android kan focus() lyckas utan att en app i bakgrunden kommer fram).
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const d = e.notification.data || {};
@@ -36,8 +37,7 @@ self.addEventListener('notificationclick', e => {
   const open = () => self.clients.openWindow(url);
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async list => {
     const c = list.find(x => x.url.startsWith(self.registration.scope) && 'focus' in x);
-    if (!c) return open();
-    // Ett fönster i bakgrunden kan vara fruset och kan då inte hämtas fram. Då öppnar vi appen på nytt på rätt sida.
+    if (!c || c.visibilityState !== 'visible') return open();
     try {
       const sp = new URL(url).searchParams;
       c.postMessage(d.tool ? { tool: d.tool } : sp.get('listing') ? { listing: +sp.get('listing') } : { tab: sp.get('tab') || 'home' });
