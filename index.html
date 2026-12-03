@@ -2589,6 +2589,7 @@ body.talon{overflow:hidden}
 .gpbar2.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - var(--stw,0px) - 40px),transparent calc(100% - var(--stw,0px) - 2px),#000 calc(100% - var(--stw,0px)));mask-image:linear-gradient(to right,#000 calc(100% - var(--stw,0px) - 40px),transparent calc(100% - var(--stw,0px) - 2px),#000 calc(100% - var(--stw,0px)))}
 @media (max-width:400px){.gpbar2{gap:5px}.gpbar2 .gpf{padding:0 5px;font-size:12.5px}.gpbar2 .gpf input{width:36px;font-size:14px}.gpbar2 select.gpf{max-width:118px;text-overflow:ellipsis}.gpbar2 .gpseg button{padding:0 7px}}
 .nhits{margin:-4px 0 14px;background:var(--surf);border-radius:14px;padding:10px 12px;box-shadow:var(--sh)}.nhits>b{display:block;font-size:13px;margin-bottom:4px}.nhr{display:flex;align-items:center;gap:10px;padding:6px 0}.nhr .grow{min-width:0}.nhr small{display:block;color:var(--mut);font-size:12.5px}
+.sortsug{margin:8px 0 0}
 </style>  <script src="shelf-img.js"></script>
   <script src="demo-plants.js"></script>
   <script src="news.js"></script>
@@ -2750,6 +2751,7 @@ const demoApi = {
   async setPushHour() {},
   async setPushPrefs() {},
   async saveHarvest() {},
+  async logAct() {},
   async setRemind(id, on) { const m = this._raw(); m.find(x => x.id === id).remind = on; await this.save(m); },
   async saveDetails(id, d) { const m = this._raw(); m.find(x => x.id === id).details = d; await this.save(m); },
   async getHome() { return store.get('home', []); },
@@ -3014,6 +3016,7 @@ const demoApi = {
 let sb;
 const sbApi = {
   async setPushPrefs(w, h) { const { error } = await sb.rpc('save_push_prefs', { p_window: w, p_harvest: h }); if (error) throw error; },
+  async logAct(kind, what) { try { await sb.rpc('log_activity', { p_kind: kind, p_what: String(what || '').slice(0, 80) }); } catch (e) {} },
   async saveHarvest(items) { const { error } = await sb.rpc('save_harvest', { p_items: items }); if (error) throw error; },
   async setPushHour(endpoint, h) { const { error } = await sb.from('push_subscriptions').update({ notify_hour: h }).eq('endpoint', endpoint); if (error) throw /notify_hour/.test(error.message || '') ? new Error('HOUR_NOT_READY') : error; },
   async plantPopularity() { const { data, error } = await sb.rpc('plant_popularity'); if (error) throw error; const o = {}; (data || []).forEach(r => { o[String(r.plant_id)] = r.users; }); return o; },
@@ -3617,7 +3620,7 @@ function lbV() {
   <img class="lbimg" src="${esc(x.url)}" alt="${esc((p ? p.swedish_name : 'Växt') + ' fotograferad av ' + (x.display_name || 'en växtvän'))}">
   <div style="display:flex;align-items:center;margin-top:10px"><p class="mut" style="margin:0;flex:1">Foto: <b>${ulink(x.user_id, x.display_name, 'Växtvän')}</b></p><button class="x" onclick="reportPhoto()">Rapportera bild</button></div>${nav}`;
 }
-const VIS_ITEMS = [['city', 'Ort'], ['interests', 'Intressen'], ['plants', 'Mina växter'], ['pets', 'Mina djur'], ['home', 'Mitt hem'], ['posts', 'Inlägg']];
+const VIS_ITEMS = [['city', 'Ort'], ['interests', 'Intressen'], ['plants', 'Mina växter'], ['pets', 'Mina djur'], ['home', 'Mitt hem'], ['posts', 'Inlägg'], ['sowing', 'Sådd och skörd']];
 const visOf = k => { const v = S.prof && S.prof.vis && S.prof.vis[k]; return v || (k === 'pets' || k === 'home' ? 'friends' : k === 'plants' && S.prof && S.prof.share_photos === false ? 'none' : 'all'); };
 async function setVis(k, v) {
   S.prof.vis = Object.assign({}, S.prof.vis || {}, { [k]: v }); if (k === 'plants') S.prof.share_photos = v !== 'none';
@@ -3633,6 +3636,7 @@ async function toggleShare(on) {
 // ===== Om min växt (kruka, jord, plats, höjd) =====
 const PD = {
   place: ['Kruka', 'Ampel', 'Upp och ner', 'I marken', 'Rabatt', 'Odlingslåda', 'Semi-hydro', 'Terrarium', 'I vatten'],
+  air: ['Fri på hylla eller bord', 'På bark eller trä', 'Hängande i taket', 'På vägg', 'I glas eller terrarium', 'I skal eller snäcka'],
   mat: ['Plast', 'Terrakotta', 'Keramik', 'Ytterkruka', 'Annat'],
   drain: ['Ja', 'Nej', 'Vet inte'],
   soil: ['Krukjord', 'Kaktusjord', 'Orkidébark', 'Perlit', 'Leca', 'Pimpsten', 'Kokosfiber', 'Vitmossa', 'Pon', 'Kompost', 'Trädgårdsjord'],
@@ -3911,20 +3915,25 @@ function pdPlace(v) { let L = placesOf(S.pd).slice(); L = L.includes(v) ? L.filt
   const POTS = ['Kruka', 'Ampel', 'Upp och ner'], GROUND = ['I marken', 'Rabatt', 'Odlingslåda'];
   if (!L.includes(v)) { } else if (POTS.includes(v)) L = L.filter(x => x === v || !POTS.concat(GROUND).includes(x)); else if (GROUND.includes(v)) L = L.filter(x => x === v || !POTS.concat(GROUND, PL_MED).includes(x)); else if (PL_MED.includes(v)) L = L.filter(x => x === v || !PL_MED.concat(GROUND).includes(x));
   S.pd.places = L; S.pd.place = L.find(x => !PL_MED.includes(x)) || L[0] || null; keepScroll(); }
-function pdChips(k, multi) { return `<div class="chips2">${PD[k].map(v => { const on = k === 'place' ? placesOf(S.pd).includes(v) : multi ? (S.pd.soil || []).includes(v) : S.pd[k] === v; return `<button class="${on ? 'on' : ''}" aria-pressed="${on}" onclick="${k === 'place' ? `pdPlace('${v}')` : multi ? `pdSoil('${v}')` : `pdSet('${k}','${v}')`}">${v === 'Ampel' ? 'Ampel i taket' : v === 'Upp och ner' ? 'Upp och ner i taket' : v}</button>`; }).join('')}</div>`; }
+function pdChips(k, multi) { return `<div class="chips2">${PD[k === 'air' ? 'air' : k].map(v => { const on = (k === 'place' || k === 'air') ? placesOf(S.pd).includes(v) : multi ? (S.pd.soil || []).includes(v) : S.pd[k] === v; return `<button class="${on ? 'on' : ''}" aria-pressed="${on}" onclick="${(k === 'place' || k === 'air') ? `pdPlace('${v}')` : multi ? `pdSoil('${v}')` : `pdSet('${k}','${v}')`}">${v === 'Ampel' ? 'Ampel i taket' : v === 'Upp och ner' ? 'Upp och ner i taket' : v}</button>`; }).join('')}</div>`; }
+function isAirPlant(m) { const p = plantById(m.plant_id); return /^Tillandsia\b/i.test(((p && p.latin_name) || m.baseLatin || m.latin || '').trim()); }
+function sortSugHtml(m, q) { const t = String(q || '').trim().toLowerCase(); let L = sortSuggest(m); if (t) L = L.filter(x => x.toLowerCase().includes(t)); if (L.some(x => x.toLowerCase() === t)) return ''; L = L.slice(0, 12); return L.length ? `<div class="chips2 sm scrx sortsug">${L.map(x => `<button type="button" onclick="S.pd.sort=${jsArg(x)};$('#pdsort').value=S.pd.sort;pdPrev();sortSug()">${esc(x)}</button>`).join('')}</div>` : ''; }
+function sortSug() { const m = S.mine.find(x => x.id === S.pdId), e = $('#sortsug'); if (m && e) e.innerHTML = sortSugHtml(m, S.pd.sort); }
 function pdetV() {
   const m = S.mine.find(x => x.id === S.pdId); if (!m) return '';
+  const air = isAirPlant(m);
   const d = S.pd, outd = OUTDOOR.includes(m.category || (plantById(m.plant_id) || {}).category), pot = outd ? ['Kruka', 'Ampel', 'Upp och ner'].includes(d.place) : (!d.place || !['Rabatt', 'Odlingslåda', 'I vatten', 'I marken'].includes(d.place)), pp = plantById(m.plant_id), ps = pp ? pSize(pp) : null;
   return `<div class="mh"><h2>${nameHtml(m)}</h2><button class="close" onclick="closeDetails()" aria-label="Stäng">×</button></div>
   <div class="pdform">
   ${S.pdNew ? `<p class="mut" style="margin:0 0 10px;font-size:14px">${esc(m.name)} finns nu i din samling. Berätta lite om den, så blir råden bättre. Du kan hoppa över och fylla i senare.</p>` : ''}
-  <div class="two"><div><label class="fl" for="pdsort" style="margin-top:0">Sort</label><input id="pdsort" maxlength="60" autocomplete="off" placeholder="t.ex. ${esc((sortSuggest(m)[0]) || 'Gyllene Kitajka')}" value="${esc(d.sort || '')}" oninput="S.pd.sort=this.value;pdPrev()">${(() => { const L = sortSuggest(m).slice(0, 8); return L.length ? `<div class="chips2 sm" style="margin-top:6px">${L.map(x => `<button type="button" onclick="S.pd.sort=${jsArg(x)};$('#pdsort').value=S.pd.sort;pdPrev()">${esc(x)}</button>`).join('')}</div>` : ''; })()}</div>
+  <div class="two"><div><label class="fl" for="pdsort" style="margin-top:0">Sort</label><input id="pdsort" maxlength="60" autocomplete="off" placeholder="t.ex. ${esc((sortSuggest(m)[0]) || 'Gyllene Kitajka')}" value="${esc(d.sort || '')}" oninput="S.pd.sort=this.value;pdPrev();sortSug()"></div>
   <div><label class="fl" for="pdnick" style="margin-top:0">Svenskt namn</label><input id="pdnick" maxlength="60" placeholder="${esc(m.baseName || m.name)}" value="${esc(d.nick || '')}" oninput="S.pd.nick=this.value;pdPrev()"></div></div>
+  <div id="sortsug">${sortSugHtml(m, d.sort)}</div>
   <div class="pdprev" id="pdprev">${pdPrevHtml(m, d)}</div>
-  <label class="fl">Samplanterade i samma kruka</label><div class="cnt"><button class="btn sm line" onclick="pdCount(-1)" aria-label="Färre">−</button><b>${+d.count > 1 ? d.count : 1}</b><button class="btn sm line" onclick="pdCount(1)" aria-label="Fler">+</button><small class="mut">${+d.count > 1 ? 'Visas som en växtprofil med antal' : 'Bara en växt i krukan'}</small></div>
+  ${air ? '' : `<label class="fl">Samplanterade i samma kruka</label><div class="cnt"><button class="btn sm line" onclick="pdCount(-1)" aria-label="Färre">−</button><b>${+d.count > 1 ? d.count : 1}</b><button class="btn sm line" onclick="pdCount(1)" aria-label="Fler">+</button><small class="mut">${+d.count > 1 ? 'Visas som en växtprofil med antal' : 'Bara en växt i krukan'}</small></div>`}
   ${outd ? outFormV(m, d, ps) + `<button class="btn wide formbtn" ${S.busy ? 'disabled' : ''} onclick="saveDetails()">${S.busy ? 'Sparar…' : 'Spara'}</button>${S.pdNew ? '<button class="link3" style="margin:8px auto 0;display:block" onclick="closeDetails()">Hoppa över</button>' : ''}</div>` : `
-  <label class="fl" style="margin-top:0">Hur är den planterad? <small class="mut" style="font-weight:600">(välj en eller flera)</small></label>${pdChips('place')}
-  ${pot ? `<div class="two"><div><label class="fl" for="pdcm">Krukans diameter (cm)</label><input id="pdcm" type="number" inputmode="numeric" min="1" max="300" value="${d.cm || ''}" oninput="S.pd.cm=+this.value||null"></div>
+  <label class="fl" style="margin-top:0">${air ? 'Hur sitter den?' : 'Hur är den planterad?'} <small class="mut" style="font-weight:600">(välj en eller flera)</small></label>${pdChips(air ? 'air' : 'place')}
+  ${pot && !air ? `<div class="two"><div><label class="fl" for="pdcm">Krukans diameter (cm)</label><input id="pdcm" type="number" inputmode="numeric" min="1" max="300" value="${d.cm || ''}" oninput="S.pd.cm=+this.value||null"></div>
   <div><label class="fl" for="pdph">Krukans höjd (cm)</label><input id="pdph" type="number" inputmode="numeric" min="1" max="300" value="${d.ph || ''}" oninput="S.pd.ph=+this.value||null"></div></div>
   <label class="fl" for="pdh">Växtens höjd eller längd (cm)</label><p class="mut" style="font-size:12.5px;margin:-2px 0 6px">Mät från jorden till toppen. Hänger eller klättrar den, mät den längsta rankan.</p><input id="pdh" type="number" inputmode="numeric" min="1" max="2000" value="${d.h || ''}" oninput="S.pd.h=+this.value||null"><button type="button" class="link3 pmbtn" onclick="pmOpen()">${ic('ph-camera', 'currentColor', 15)} Mät med kameran</button>
   <div class="two"><div><label class="fl" for="pdw">Växtens bredd (cm)</label><input id="pdw" type="number" inputmode="numeric" min="1" max="3000" placeholder="Bredaste stället" value="${d.w || ''}" oninput="S.pd.w=+this.value||null"></div>
@@ -3936,7 +3945,7 @@ function pdetV() {
   : `<div class="two"><div><label class="fl" for="pdh">Växtens höjd (cm)</label><input id="pdh" type="number" inputmode="numeric" min="1" max="4000" placeholder="${ps ? 'Fullvuxen ca ' + ps[0] : ''}" value="${d.h || ''}" oninput="S.pd.h=+this.value||null"><button type="button" class="link3 pmbtn" onclick="pmOpen()">${ic('ph-camera', 'currentColor', 15)} Mät med kameran</button></div>
   <div><label class="fl" for="pdw">Bredd (cm)</label><input id="pdw" type="number" inputmode="numeric" min="1" max="3000" placeholder="${ps ? 'Fullvuxen ca ' + ps[1] : ''}" value="${d.w || ''}" oninput="S.pd.w=+this.value||null"></div></div>
   <label class="fl" for="pdleaf">Största bladet (cm)</label><input id="pdleaf" type="number" inputmode="numeric" min="1" max="300" placeholder="Längd på bladskivan" value="${d.leaf || ''}" oninput="S.pd.leaf=+this.value||null">${outd ? '<p class="mut" style="font-size:12.5px;margin:6px 0 0">Höjden och bredden används när växten visas i 3D och på ritningen av Mitt hem.</p>' : ''}`}
-  <label class="fl">Vad står växten i? (välj flera)</label>${pdChips('soil', true)}${glossD(['Substrat', 'Leca', 'Pon', 'Perlit', 'Pimpsten', 'Kokosfiber', 'Vitmossa'])}
+  ${air ? '' : `<label class="fl">Vad står växten i? (välj flera)</label>${pdChips('soil', true)}${glossD(['Substrat', 'Leca', 'Pon', 'Perlit', 'Pimpsten', 'Kokosfiber', 'Vitmossa'])}`}
   ${S.pro ? `<label class="fl">Vilket rum står den i?</label>
   <div class="chips2">${(S.home || []).map(r => `<button class="${d.room === r.id ? 'on' : ''}" aria-pressed="${d.room === r.id}" onclick="pdSet('room','${r.id}')">${esc(r.name)}</button>`).join('')}<button class="addroom" onclick="newRoom('pdet')">+ Nytt rum</button></div>
   ${d.room && roomOf(null, d) ? `${(roomOf(null, d).dirs || []).length ? `<label class="fl">Hur nära fönstret?</label><div class="chips2">${WIN.map(v => `<button class="${d.win === v ? 'on' : ''}" aria-pressed="${d.win === v}" onclick="pdSet('win','${v}')">${v}</button>`).join('')}</div>` : ''}`
@@ -12080,7 +12089,7 @@ function h3Snap() { if (!stadUI() || !S.user || Date.now() - h3SnapT < 20000) re
 let actT = null, actI = 0, actLoaded = 0;
 const PET_A = { katt: 'en katt', hund: 'en hund', kanin: 'en kanin', marsvin: 'ett marsvin', gnagare: 'en gnagare', fagel: 'en fågel', hons: 'höns', hast: 'en häst', skoldpadda: 'en sköldpadda', reptil: 'en reptil', fisk: 'en fisk' };
 function actText(a) { const n = esc(a.name || 'Någon'), w = esc(a.what || '');
-  return { plant: `${n} la till ${w || 'en växt'}`, pet: `${n} la till ${PET_A[a.what] || 'ett djur'}`, question: `${n} ställde en fråga: ${w}`, thread: `${n} startade en tråd: ${w}`, listing: `${n} la upp en annons: ${w}`, mystery: `${n} undrar vad det är för växt`, friends: `${n} och ${w} blev vänner` }[a.kind] || n; }
+  return { plant: `${n} la till ${w || 'en växt'}`, pet: `${n} la till ${PET_A[a.what] || 'ett djur'}`, question: `${n} ställde en fråga: ${w}`, thread: `${n} startade en tråd: ${w}`, listing: `${n} la upp en annons: ${w}`, mystery: `${n} undrar vad det är för växt`, friends: `${n} och ${w} blev vänner`, sow: `${n} sådde ${w}`, harvest: `${n} skördade ${w}` }[a.kind] || n; }
 function actAgo(t) { const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 1 ? 'nyss' : m < 60 ? m + ' min' : Math.round(m / 60) + ' tim'; }
 async function loadSocial(force) { if (!S.user || DEMO || !sb) return; if (!force && Date.now() - actLoaded < 3e5) return; actLoaded = Date.now();
   try { const [a, f, fr] = await Promise.all([api.activity(), api.friendSugg(), S.friends ? Promise.resolve(S.friends) : api.myFriends()]); S.friends = fr || []; S.act = a || []; const off = store.get('fsNo', []); S.fsug = (f || []).filter(x => !off.includes(x.user_id)); actI = 0; if (S.tab === 'home' && !S.tool && !S.sel) keepMain(); } catch (e) { console.warn('social', e); } }
@@ -16239,10 +16248,10 @@ function sowInWindow(c, w, d) { const y = d.getFullYear(), F = sowF(y), A = sowA
 function sowDue(days) { const t0 = d0(), lim = dDays(t0, days == null ? 7 : days), old = dDays(t0, -21), out = [];
   sowLog().forEach(L => sowSteps(L).forEach(st => { if ((L.done || {})[st.k] || st.d > lim || st.d < old) return; out.push({ L, ...st }); }));
   return out.sort((a, b) => a.d - b.d); }
-function sowDone(id, k) { const l = sowLog(), L = l.find(x => x.id === id); if (!L) return; L.done = L.done || {}; L.done[k] = !L.done[k]; store.set('sowLog', l); syncHarvest(); if (S.tool === 'sow') sowKeep(); else render(); }
+function sowDone(id, k) { const l = sowLog(), L = l.find(x => x.id === id); if (!L) return; L.done = L.done || {}; L.done[k] = !L.done[k]; store.set('sowLog', l); syncHarvest(); if (k === 'skord' && L.done[k]) api.logAct('harvest', L.c); if (S.tool === 'sow') sowKeep(); else render(); }
 function sowDel(id) { if (S.del !== 'sow' + id) { S.del = 'sow' + id; sowKeep(); return; } S.del = null; store.set('sowLog', sowLog().filter(x => x.id !== id)); syncHarvest(); sowKeep(); }
 function sowAddOpen(i) { S.sowNew = { c: i != null ? CROPS[i].n : '', d: dIso(d0()), w: '' }; if (i != null) { const ty = CROPS[i].s.map(st => st[0]).filter(t => t !== 'plant'); S.sowNew.w = ty.includes('inne') ? 'inne' : ty[0] || 'ute'; } openModal('sowadd'); }
-function sowAddSave() { const v = S.sowNew; if (!v.c) return toast('Välj vad du har sått'); if (!v.w) return toast('Välj var du har sått'); const l = sowLog(); l.unshift({ id: Date.now(), c: v.c, d: v.d || dIso(d0()), w: v.w, n: (v.n || '').trim() }); store.set('sowLog', l); syncHarvest(); S.modal = null; S.tool = 'sow'; S.sowTab = 'mina'; toast(v.c + ' är sparad. Du får påminnelser om nästa steg.'); render(); }
+function sowAddSave() { const v = S.sowNew; if (!v.c) return toast('Välj vad du har sått'); if (!v.w) return toast('Välj var du har sått'); const l = sowLog(); l.unshift({ id: Date.now(), c: v.c, d: v.d || dIso(d0()), w: v.w, n: (v.n || '').trim() }); store.set('sowLog', l); syncHarvest(); api.logAct('sow', v.c); S.modal = null; S.tool = 'sow'; S.sowTab = 'mina'; toast(v.c + ' är sparad. Du får påminnelser om nästa steg.'); render(); }
 const relTxt = d => { const n = Math.round((d - d0()) / 864e5); return n === 0 ? 'Idag' : n === 1 ? 'I morgon' : n === -1 ? 'I går' : n < 0 ? 'För ' + (-n) + ' dagar sedan' : 'Om ' + n + ' dagar'; };
 function ybar(c, big) {
   const y = new Date().getFullYear(), F = sowF(y), A = sowA(y), types = ['inne', 'forgro', 'ute', 'sat', 'plant'].filter(t => c.s.some(st => st[0] === t));
@@ -18659,7 +18668,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.556';
+const APP_VERSION = 'Beta 0.558';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];

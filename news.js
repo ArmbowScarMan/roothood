@@ -1,4 +1,6 @@
 window.NEWS = [
+  ['Beta 0.558', '3 dec', ['Raden på Start visar nu också när någon har sått eller skördat något. Du väljer själv vem som får se det under Profil, Vem ser vad, Sådd och skörd.']],
+  ['Beta 0.557', '3 dec', ['Luftväxter (Tillandsia) har fått ett eget formulär: i stället för kruka och jord väljer du hur den sitter, till exempel fri på hylla, på bark, hängande eller i glas. Sortlistan är dessutom ändrad till en rad som du sveper i sidled och som filtrerar medan du skriver.']],
   ['Beta 0.556', '3 dec', ['Lägg till egen växt: när du skriver namnet visas växter som redan finns i växtbiblioteket under fältet, med en knapp för att lägga till dem direkt. Då slipper du skapa en växt som redan finns.']],
   ['Beta 0.555', '3 dec', ['Vi har gjort det lättare för oss att felsöka notiser som inte öppnar appen när du trycker på dem.']],
   ['Beta 0.554', '3 dec', ['Snyggare Notiser: under Lästa visas nu bara de 5 senaste, resten ligger bakom Visa äldre. Knappen Rensa lästa tar bort lästa notiser från listan, och lästa notiser som är äldre än 14 dagar visas inte längre. Avslutade passningar försvinner när du har läst dem eller efter 3 dagar.']],
