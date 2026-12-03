@@ -589,7 +589,7 @@ button,[role=tab],.nrow,.prow,.setrow,.upl,label.tog{-webkit-user-select:none;us
 .spol{position:absolute;top:186px;z-index:2;width:134px;box-sizing:border-box;background:#fbf8f2;color:#1f2a22;border-radius:6px;padding:8px 8px 10px;box-shadow:0 10px 22px rgba(0,0,0,.35);transform:rotate(-5deg);cursor:pointer;animation:spol .22s ease-out}
 .spol img,.spol .spi{display:block;width:118px;height:98px;object-fit:cover;border-radius:3px;background:#ece5d6}
 .spol .spi svg{display:block;width:100%;height:100%}
-.sitem .pvi{position:relative}.pvi img{position:absolute;bottom:17px;left:50%;transform:translateX(-50%);max-width:112px;max-height:128px;width:auto;height:auto}.pvi .pvf svg{display:block;width:100px;height:150px;overflow:visible}
+.sitem .pvi{position:relative}.pvi img{position:absolute;bottom:17px;left:50%;transform:translateX(-50%);max-width:112px;max-height:128px;width:auto;height:auto;pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}.pvi .pvf svg{display:block;width:100px;height:150px;overflow:visible}
 .spol img.spr{object-fit:contain;background:#ece5d6;padding:4px;box-sizing:border-box}
 .spol b{display:block;font-size:14px;margin-top:7px;line-height:1.2}
 .spol small{display:flex;align-items:center;gap:4px;font-size:12px;color:#5c5447;margin-top:2px}
@@ -11913,7 +11913,7 @@ const HANG = {'epipremnum-lime': 27, 'gullranka': 17, 'hoya-linearis': 40, 'hoya
 // Bild på växten från hyllan när ingen foto finns
 function shelfSrc(pid) { const f = SHELF_IMG[pid]; return f ? `plantimg/${f}.webp` : ''; }
 function shelfPh(pid) { const f = SHELF_IMG[pid]; return f ? `<div class="ph has-img phs" style="--h:0"><img src="plantimg/${f}.webp" alt="" loading="lazy"></div>` : ''; }
-function shelfArt(it) { const u = shelfImg(it); if (!u) return plantSVG(it.type, it.v, it.out); return `<span class="pv pvi"><img src="${u}"${HANG[SHELF_IMG[it.pid]] ? ` style="transform:translateX(-50%) translateY(${HANG[SHELF_IMG[it.pid]]}%)"` : ''} alt="" loading="lazy" onerror="this.nextElementSibling.hidden=false;this.remove()"><span class="pvf" hidden>${plantSVG(it.type, it.v, it.out)}</span></span>`; }
+function shelfArt(it) { const u = shelfImg(it); if (!u) return plantSVG(it.type, it.v, it.out); return `<span class="pv pvi"><img src="${u}"${HANG[SHELF_IMG[it.pid]] ? ` style="transform:translateX(-50%) translateY(${HANG[SHELF_IMG[it.pid]]}%)"` : ''} alt="" draggable="false" loading="lazy" onerror="this.nextElementSibling.hidden=false;this.remove()"><span class="pvf" hidden>${plantSVG(it.type, it.v, it.out)}</span></span>`; }
 function shelfItems(sz) {
   const pinN = m => +((m.details || {}).pin) || 0;
   const L = S.mine.slice().sort((a, b) => { const pa = pinN(a), pb = pinN(b); if (pa || pb) { if (pa && pb) return pa - pb; return pa ? -1 : 1; } const x = left(a), y = left(b); return (x === null ? 99 : x) - (y === null ? 99 : y); });
@@ -15205,6 +15205,7 @@ function gpDDTap(fn) { if (Date.now() - GPDD.last < 450) return; fn(); }
 // Stoppar sidans scroll medan något dras (touchmove måste stoppas, pointer-händelser räcker inte i alla webbläsare)
 addEventListener('touchmove', e => { if (GPDD.st && GPDD.st.lifted) e.preventDefault(); }, { passive: false });
 addEventListener('contextmenu', e => { if (GPDD.st || BUGM.st) e.preventDefault(); });
+addEventListener('contextmenu', e => { if (e.target && e.target.closest && e.target.closest('.sitem')) e.preventDefault(); });
 
 // ---------- Flyttbar nyckelpiga ----------
 const BUGM = { st: null, last: 0 };
@@ -18626,7 +18627,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.551';
+const APP_VERSION = 'Beta 0.552';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
