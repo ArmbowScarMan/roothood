@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.569', '3 dec', ['3D-bilder visas nu hela, precis som växtbilderna i Hyllan, i stället för beskurna och inzoomade. Din egen 3D-bild ersätter nu den vanliga bilden på växten i Hyllan på startsidan. Att ansöka om en 3D-bild är en Pro-funktion.']],
   ['Beta 0.568', '3 dec', ['Alla Hoya heter nu Hoya i stället för vaxblomma eller porslinsblomma, även i demoläget och när du lägger till en egen Hoya. Sökning på de gamla namnen fungerar fortfarande.']],
   ['Beta 0.567', '3 dec', ['3D-bilder du får tillbaka från oss visas nu i mindre storlek med hela växten synlig mot en mjuk bakgrund. När du trycker på bilden förstoras den med bakgrunden kvar.']],
   ['Beta 0.566', '3 dec', ['Min samling sorteras nu automatiskt så att växterna som behöver vatten mest ligger överst. Under reglagen bredvid sökrutan kan du i stället sortera på senast tillagda, äldst tillagda, namn eller släkte, och ditt val sparas.']],
