@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.563', '3 dec', ['Moderering: Ny flik 3D-bilder med ansökningar om 3D-bild från användarna, och en knapp för att ladda hem fotot i varje rapport.']],
   ['Beta 0.562', '3 dec', ['Tillandsia seleriana har fått en ny bild i Hyllan som liknar växten bättre, med tjock bas och långa svepande blad.']],
   ['Beta 0.561', '3 dec', ['Du kan nu ansöka om en 3D-bild av ditt foto. Tryck på 3D-märket på ett foto under Mina foton, eller ansök när du lägger till fotot. Vi gör en 3D-illustration med samma blad, kruka och form som på just det fotot. Du kan ansöka en gång per foto.']],
   ['Beta 0.560', '3 dec', ['Alla luftväxter (Tillandsia) har fått nya bilder i Hyllan. De står nu i olika hållare, till exempel på korkbark, i snäckor, i glaskulor eller hängande, i stället för i kruka.']],

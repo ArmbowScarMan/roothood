@@ -10031,7 +10031,7 @@ async function loadMod() {
     else if (t === 'plants') S.modData = await api.modPlants();
     else if (t === 'team') { S.modData = await api.listStaff(); }
     else if (t === 'sentry') { S.modData = []; }
-    else if (t === 'fb' || t === 'err') { const all = await api.modFb(); S.modFr = await api.fbReplies().catch(() => []); S.modData = all.filter(f => (f.kind === 'bug') === (t === 'err')); }
+    else if (t === 'fb' || t === 'err' || t === 'd3') { const all = await api.modFb(); S.modFr = await api.fbReplies().catch(() => []); S.modData = t === 'd3' ? all.filter(is3d) : all.filter(f => !is3d(f) && (f.kind === 'bug') === (t === 'err')); }
     else if (t === 'nyckl') { S.modData = await api.modFb(); S.modFr = await api.fbReplies().catch(() => []); }
     else if (t === 'online') S.modData = await api.modPresence();
     else if (t === 'sok') S.modData = await api.modSearch(S.sokDays || 30);
@@ -10250,11 +10250,13 @@ function fbV() { const F = S.fbf || { kind: 'bug' };
   ${(F.photos || []).length < FB_MAX_PH ? `<label class="shot small"><span class="tic">${ic('ph-image', 'currentColor', 22)}</span><span class="grow"><b>${(F.photos || []).length ? 'Lägg till en bild till' : 'Bifoga skärmbilder' + (F.kind === 'bug' ? ' (rekommenderas)' : '')}</b><span>${(F.photos || []).length ? 'Upp till ' + FB_MAX_PH + ' bilder' : F.kind === 'bug' ? 'En skärmbild visar oss exakt vad du ser och gör felet mycket lättare att hitta. Du kan välja flera.' : 'Ta skärmbilder i telefonen och välj dem här. Du kan välja flera.'}</span></span><input type="file" accept="image/*" multiple class="sr" onchange="fbPhoto(this)"></label>` : ''}
   <p class="mut" style="font-size:12.5px;margin:10px 0 0">Vi skickar med vilken sida du var på: <b>${esc(S.fbView || '')}</b>. Även appversion ${APP_VERSION} och vilken telefon du har, så blir felet lättare att hitta.</p>
   <button class="btn wide formbtn" ${S.busy ? 'disabled' : ''} onclick="fbSend()">${S.busy ? 'Skickar…' : 'Skicka'}</button>`; }
+const is3d = f => /^3D-bild:/.test(f.body || '');
+async function fbDownload(u) { try { const r = await fetch(u), b = await r.blob(), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'roothood-foto-' + Date.now() + '.jpg'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } catch (e) { toast('Fotot gick inte att ladda hem'); } }
 function modFbV(D, t) { const st = { new: 'Ny', seen: 'Sedd', fixed: 'Fixad', wontfix: 'Görs inte' }, kd = { bug: '🐞 Fel', idea: '💡 Förslag', other: 'Annat' };
   const sorted = [...(D || [])].sort(FB_SORTS[S.modFbSort || 'urg'][1]);
-  return `<div class="pad">${sorted.length ? modStatusGroups(sorted, st).map(([k, L]) => `<details class="mgrp" ${(k === 'fixed' || k === 'wontfix') && !L.some(f => f.id === S.fbFocus) ? '' : 'open'}><summary>${st[k] || 'Övrigt'} <em class="tabn">${L.length}</em></summary>${L.map(f => `<div class="card modc" id="fbc${f.id}" style="padding:14px;margin-bottom:12px"><small class="mut">${kd[f.kind] || ''} · ${esc(f.author || '')} · ${ago(f.created_at)} · ${esc(f.version || '')}</small><p style="white-space:pre-wrap;margin:6px 0">${esc(f.body)}</p>${fbUrls(f.photo_url).length ? `<div class="fbshots">${fbUrls(f.photo_url).map((u, i) => `<img class="fbshot" src="${esc(u)}" alt="Bifogad skärmbild ${i + 1}" onclick="this.classList.toggle('big')" onerror="fbBroken(this)">`).join('')}</div>` : ''}<p style="margin:4px 0;font-size:14px"><b>Sida:</b> ${esc(f.view || 'okänd')}</p>${f.display_info ? `<p style="margin:4px 0;font-size:14px"><b>Inställningar:</b> ${esc(f.display_info)}</p>` : ''}<small class="mut" style="display:block;word-break:break-all">${esc((f.ua || '').slice(0, 120))}</small>
+  return `<div class="pad">${sorted.length ? modStatusGroups(sorted, st).map(([k, L]) => `<details class="mgrp" ${(k === 'fixed' || k === 'wontfix') && !L.some(f => f.id === S.fbFocus) ? '' : 'open'}><summary>${st[k] || 'Övrigt'} <em class="tabn">${L.length}</em></summary>${L.map(f => `<div class="card modc" id="fbc${f.id}" style="padding:14px;margin-bottom:12px"><small class="mut">${kd[f.kind] || ''} · ${esc(f.author || '')} · ${ago(f.created_at)} · ${esc(f.version || '')}</small><p style="white-space:pre-wrap;margin:6px 0">${esc(f.body)}</p>${fbUrls(f.photo_url).length ? `<div class="fbshots">${fbUrls(f.photo_url).map((u, i) => `<img class="fbshot" src="${esc(u)}" alt="Bifogad skärmbild ${i + 1}" onclick="this.classList.toggle('big')" onerror="fbBroken(this)"><button class="btn sm line" style="margin:4px 0 8px" onclick="fbDownload(${jsArg(u)})">${ic('ph-download-simple', 'currentColor', 15)} Ladda hem foto ${fbUrls(f.photo_url).length > 1 ? i + 1 : ''}</button>`).join('')}</div>` : ''}<p style="margin:4px 0;font-size:14px"><b>Sida:</b> ${esc(f.view || 'okänd')}</p>${f.display_info ? `<p style="margin:4px 0;font-size:14px"><b>Inställningar:</b> ${esc(f.display_info)}</p>` : ''}<small class="mut" style="display:block;word-break:break-all">${esc((f.ua || '').slice(0, 120))}</small>
     ${frThreadV(f)}
-    <div class="chips2 sm" style="margin-top:8px">${Object.entries(st).map(([k, n]) => `<button class="${f.status === k ? 'on' : ''}" onclick="modFbSet(${f.id},'${k}')">${n}</button>`).join('')}</div></div>`).join('')}</details>`).join('') : `<p class="mut">${t === 'err' ? 'Inga felrapporter än.' : t === 'nyckl' ? 'Inget har kommit in via felknappen än.' : 'Inga förslag eller annan feedback än.'}</p>`}</div>`; }
+    <div class="chips2 sm" style="margin-top:8px">${Object.entries(st).map(([k, n]) => `<button class="${f.status === k ? 'on' : ''}" onclick="modFbSet(${f.id},'${k}')">${n}</button>`).join('')}</div></div>`).join('')}</details>`).join('') : `<p class="mut">${t === 'err' ? 'Inga felrapporter än.' : t === 'd3' ? 'Inga ansökningar om 3D-bild än.' : t === 'nyckl' ? 'Inget har kommit in via felknappen än.' : 'Inga förslag eller annan feedback än.'}</p>`}</div>`; }
 function frList(id) { return (S.modFr || []).filter(r => r.feedback_id === id); }
 function frThreadV(f) { const L = frList(f.id), d = (S.frDraft || {})[f.id] || '', ph = (S.frPh || {})[f.id], nw = L.filter(r => !r.from_team && !r.read_at).length;
   return `<div class="frt" style="margin-top:10px;border-top:1px solid var(--line,#e5e5e5);padding-top:8px">${L.length ? `<div class="chatl" style="padding:0">${L.map(r => `<div class="bub ${r.from_team ? 'me' : ''}"><small><b>${r.from_team ? 'Nyckelpigan' : esc(f.author || 'Användaren')}</b></small>${r.photo_url ? `<img class="bimg" src="${esc(r.photo_url)}" alt="Bild" loading="lazy" onclick="this.classList.toggle('big')">` : ''}${r.body ? `<span style="white-space:pre-wrap">${esc(r.body)}</span>` : ''}<small>${ago(r.created_at)}${!r.from_team && !r.read_at ? ' · ny' : ''}</small></div>`).join('')}</div>` : ''}
@@ -10351,7 +10353,7 @@ function modOnlineV(D) {
   return `<div class="pad"><p class="mut" style="margin:4px 0 12px;font-size:13px">${on} online · ${idle} inaktiva. Uppdateras var 30:e sekund.</p>
   <div class="setcard" style="padding:6px 14px">${D.length ? D.map(x => { const [c, t] = L[x.status] || L.offline; return `<div class="prow2"><span class="pdot ${c}" aria-hidden="true"></span><button class="grow" style="text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer" onclick="modOpenUser(${jsArg(x.user_id)})"><b>${esc(x.display_name || 'Okänd')}</b><small class="mut" style="display:block">${t}${x.status === 'offline' ? ' · senast ' + ago(x.last_seen) : x.status === 'idle' ? ' · senaste åtgärd ' + ago(x.last_action) : ''}</small></button></div>`; }).join('') : '<p class="mut" style="margin:10px 0">Ingen har varit i appen de senaste 48 timmarna.</p>'}</div></div>`;
 }
-const MOD_TREE = [['Granska', [['open', 'Rapporter'], ['best', 'Bästa svar'], ['plants', 'Växter'], ['feed', 'Gemenskap']]], ['Hantering', [['done', 'Hanterade'], ['users', 'Alla användare']]], ['Appen', [['kpi', 'Nyckeltal'], ['stats', 'Statistik'], ['sok', 'Sökningar'], ['online', 'Användare online']]], ['Felknappen', [['nyckl', 'Alla'], ['err', 'Felrapporter'], ['fb', 'Feedback']]], ];
+const MOD_TREE = [['Granska', [['open', 'Rapporter'], ['best', 'Bästa svar'], ['plants', 'Växter'], ['feed', 'Gemenskap']]], ['Hantering', [['done', 'Hanterade'], ['users', 'Alla användare']]], ['Appen', [['kpi', 'Nyckeltal'], ['stats', 'Statistik'], ['sok', 'Sökningar'], ['online', 'Användare online']]], ['Felknappen', [['nyckl', 'Alla'], ['err', 'Felrapporter'], ['fb', 'Feedback'], ['d3', '3D-bilder']]], ];
 function modNavItems(n) { return MOD_TREE.find(([x]) => x === n)[1].concat(n === 'Hantering' && isAdmin() ? [['team', 'Team']] : []).concat(n === 'Appen' && isAdmin() ? [['sentry', 'Sentry-test']] : []); }
 // Testknapp för Sentry: skickar ett testfel så att man ser att felrapporteringen fungerar. Bara för admins.
 function sentryTest() { const msg = document.getElementById('sentrymsg'); const id = (window.Sentry && Sentry.captureException) ? Sentry.captureException(new Error('Roothood testfel från adminknappen ' + new Date().toISOString())) : null; if (msg) msg.textContent = id ? 'Skickat. Event-id: ' + id : 'Sentry är inte laddat. Ladda om appen och försök igen.'; }
@@ -10382,7 +10384,7 @@ function modStatusGroups(D, st) {
 }
 // Startsida för Moderering: knappar grupperade efter vad som ska göras, med antal som väntar och sökfält.
 const MOD_HOME = [
-  ['Att göra nu', [['open', 'Rapporter', 'ph-flag', 'Inlägg, svar och foton som någon rapporterat'], ['best', 'Bästa svar', 'ph-seal-check', 'Svar som väntar på godkännande'], ['plants', 'Nya växter', 'ph-plant', 'Föreslagna växter att granska'], ['nyckl', 'Felknappen', 'ph-bug', 'Felrapporter och förslag från användarna']]],
+  ['Att göra nu', [['open', 'Rapporter', 'ph-flag', 'Inlägg, svar och foton som någon rapporterat'], ['best', 'Bästa svar', 'ph-seal-check', 'Svar som väntar på godkännande'], ['plants', 'Nya växter', 'ph-plant', 'Föreslagna växter att granska'], ['nyckl', 'Felknappen', 'ph-bug', 'Felrapporter och förslag från användarna'], ['d3', '3D-bilder', 'ph-cube', 'Ansökningar om 3D-bild av användarnas växter']]],
   ['Gemenskap', [['feed', 'Gemenskap', 'ph-chats-circle', 'Senaste inlägg och svar'], ['users', 'Alla användare', 'ph-users', 'Sök och sortera användare'], ['online', 'Användare online', 'ph-wifi-high', 'Vilka som använder appen just nu'], ['done', 'Hanterade rapporter', 'ph-check-circle', 'Rapporter som redan är behandlade']]],
   ['Appen', [['kpi', 'Nyckeltal', 'ph-chart-line-up', 'Behåller vi folk, Play-testet och rapporter'], ['stats', 'Statistik', 'ph-chart-bar', 'Aktiva personer, funktioner och tid'], ['sok', 'Sökningar', 'ph-magnifying-glass', 'Vad användarna söker efter'], ['gplan', 'Rita & planera (test)', 'ph-blueprint', 'Rita rabatt, trädgård och hem. Bara för moderatorer under test']]],
   ['Admin', [['team', 'Team', 'ph-user-gear', 'Lägg till och ta bort moderatorer'], ['sentry', 'Sentry-test', 'ph-warning-circle', 'Skicka ett testfel']]]
@@ -10391,13 +10393,13 @@ function modTabLabel(t) { for (const [, L] of MOD_HOME) for (const it of L) if (
 function modHQ(v) { S.modHQ = v; const i = $('#mhq'), pos = i ? i.selectionStart : 0; render(); const j = $('#mhq'); if (j) { j.focus(); try { j.setSelectionRange(pos, pos); } catch (e) {} } }
 function modHomeV(D) {
   const q = (S.modHQ || '').trim().toLowerCase(), open = f => f.status !== 'fixed' && f.status !== 'wontfix';
-  const cnt = k => k === 'open' ? (S.modOpen || 0) : k === 'best' ? (S.modBestN || 0) : k === 'plants' ? ((D && D.plants) || 0) : k === 'nyckl' ? (((D && D.fb) || []).filter(open).length) : 0;
+  const cnt = k => k === 'open' ? (S.modOpen || 0) : k === 'best' ? (S.modBestN || 0) : k === 'plants' ? ((D && D.plants) || 0) : k === 'nyckl' ? (((D && D.fb) || []).filter(f => open(f) && !is3d(f)).length) : k === 'd3' ? (((D && D.fb) || []).filter(f => open(f) && is3d(f)).length) : 0;
   const groups = MOD_HOME.filter(g => g[0] !== 'Admin' || isAdmin()).map(([n, L]) => [n, L.filter(([, l, , h]) => !q || (l + ' ' + h).toLowerCase().includes(q))]).filter(([, L]) => L.length);
   return `<div class="pad" style="padding-top:10px"><input type="search" class="musearch" id="mhq" placeholder="Sök i Moderering" value="${esc(S.modHQ || '')}" oninput="modHQ(this.value)" aria-label="Sök i Moderering"></div>`
     + (groups.map(([n, L]) => `<div class="sec"><h2>${n}</h2></div><div class="pad nlist">${L.map(([k, l, i, h]) => { const c = cnt(k), todo = n === 'Att göra nu'; return `<button class="nrow${todo && c ? ' new' : ''}" style="${todo && !c ? 'opacity:.6' : ''}" onclick="modTab('${k}')"><span class="nic">${ic(i, 'currentColor', 22)}</span><span class="grow"><b>${l}</b><small class="mut" style="display:block">${h}</small></span>${c ? `<em class="tabn">${c}</em>` : ''}</button>`; }).join('')}</div>`).join('') || '<p class="mut" style="margin:16px 18px">Inget matchar.</p>');
 }
 function modV() {
-  const t = S.modTab || 'open', D = S.modData, tabs = [['open', 'Rapporter' + (S.modOpen ? ' (' + S.modOpen + ')' : '')], ['best', 'Bästa svar' + (S.modBestN ? ' (' + S.modBestN + ')' : '')], ['plants', 'Växter'], ['done', 'Hanterade'], ['feed', 'Gemenskap'], ['users', 'Alla användare'], ['kpi', 'Nyckeltal'], ['stats', 'Statistik'], ['sok', 'Sökningar'], ['err', 'Felrapporter'], ['fb', 'Feedback']].concat(isAdmin() ? [['team', 'Team']] : []);
+  const t = S.modTab || 'open', D = S.modData, tabs = [['open', 'Rapporter' + (S.modOpen ? ' (' + S.modOpen + ')' : '')], ['best', 'Bästa svar' + (S.modBestN ? ' (' + S.modBestN + ')' : '')], ['plants', 'Växter'], ['done', 'Hanterade'], ['feed', 'Gemenskap'], ['users', 'Alla användare'], ['kpi', 'Nyckeltal'], ['stats', 'Statistik'], ['sok', 'Sökningar'], ['err', 'Felrapporter'], ['fb', 'Feedback'], ['d3', '3D-bilder']].concat(isAdmin() ? [['team', 'Team']] : []);
   let body;
   if (t === 'home') return `${topbar('Moderering', 'S.tool=null;render()')}${S.modErr ? `<p class="formmsg" style="margin:16px 18px">${esc(S.modErr)}</p>` : modHomeV(D)}`;
   if (S.modErr) body = `<p class="formmsg" style="margin:16px 18px">${esc(S.modErr)}</p>`;
@@ -10421,7 +10423,7 @@ function modV() {
     body = modKpiV(D);
   } else if (t === 'stats') {
     body = modStatsV(D);
-  } else if (t === 'fb' || t === 'err' || t === 'nyckl') {
+  } else if (t === 'fb' || t === 'err' || t === 'nyckl' || t === 'd3') {
     body = modFbV(D, t);
   } else if (t === 'sentry') {
     body = sentryTestV();
@@ -10437,7 +10439,7 @@ function modV() {
   }
   const sortSel = (opts, cur, fn, count) => `<div class="modbar"><span class="mut">${count} ${count === 1 ? 'ärende' : 'ärenden'}</span><label>Sortera <select onchange="${fn}(this.value)">${Object.keys(opts).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${opts[k][0]}</option>`).join('')}</select></label></div>`;
   const sortBar = D && !S.modErr && (t === 'open' || t === 'done') ? sortSel(MOD_SORTS, S.modSort || 'n', 'setModSort', new Set(D.map(r => r.kind + r.target + r.status)).size)
-    : D && !S.modErr && (t === 'fb' || t === 'err' || t === 'nyckl') ? sortSel(FB_SORTS, S.modFbSort || 'urg', 'setFbSort', D.length) : '';
+    : D && !S.modErr && (t === 'fb' || t === 'err' || t === 'nyckl' || t === 'd3') ? sortSel(FB_SORTS, S.modFbSort || 'urg', 'setFbSort', D.length) : '';
   return `${topbar(modTabLabel(t), "navBackTo('#t/mod',()=>modTab('home'))")}
   ${sortBar}${body}
   <p class="mut" style="font-size:12.5px;margin:14px 18px 24px">Ett inlägg eller svar döljs automatiskt när tre olika personer har rapporterat det. Du kan välja att behålla det eller dölja det.</p>`;
@@ -18695,7 +18697,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.562';
+const APP_VERSION = 'Beta 0.563';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
