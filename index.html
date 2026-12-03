@@ -2982,6 +2982,7 @@ const demoApi = {
   async modSearch(days) { const since = Date.now() - days * 864e5, M = {}; store.get('demoSearch', []).filter(r => Date.parse(r.created_at) > since).forEach(r => { const m = M[r.q] || (M[r.q] = { q: r.q, n: 0, zero_n: 0, last_at: r.created_at }); m.n++; if (!r.hits) m.zero_n++; if (r.created_at > m.last_at) m.last_at = r.created_at; }); return Object.values(M).sort((a, b) => b.n - a.n); },
   async fbRead(id) { const L = store.get('demoFr', []), team = isMod(); L.forEach(r => { if (r.feedback_id === id && r.from_team !== team && !r.read_at) r.read_at = new Date().toISOString(); }); store.set('demoFr', L); },
   async fbMine() { const F = store.get('demoFb', []), R = store.get('demoFr', []); return F.filter(f => R.some(r => r.feedback_id === f.id && r.from_team)).map(f => ({ fb: f, replies: R.filter(r => r.feedback_id === f.id) })); },
+  async deliver3d() { throw new Error('Det fungerar inte i demoläget'); },
   async modFbSet(id, st) { const L = store.get('demoFb', []); const x = L.find(y => y.id === id); if (x) x.status = st; store.set('demoFb', L); },
   async logIdChoice() { }, async modIdConf() { return [{ from_latin: 'Philodendron squamiferum', to_name: 'Philodendron Florida Ghost', to_latin: "Philodendron 'Florida Ghost'", n: 3 }]; },
   async adminUserSettings(id) { return { zone: 6, city: null, vis: {}, share_photos: true, notif_prefs: {}, notif_auto_weekly: false, beta_tester: true, is_pro: false, pro_status: null, push: 0, notify_hour: null, evening: false }; }, async adminSetUserSetting() { },
@@ -3390,6 +3391,7 @@ const sbApi = {
   async modSearch(days) { const { data, error } = await sb.rpc('mod_search_stats', { p_days: days }); if (error) throw error; return data || []; },
   async fbMine() { const { data, error } = await sb.rpc('my_feedback_threads'); if (error || !data) return []; const M = new Map(); data.forEach(r => { let t = M.get(r.feedback_id); if (!t) { t = { fb: { id: r.feedback_id, body: r.fb_body, photo_url: r.fb_photo, created_at: r.fb_created }, replies: [] }; M.set(r.feedback_id, t); } t.replies.push({ id: r.reply_id, feedback_id: r.feedback_id, from_team: r.from_team, body: r.body, photo_url: r.photo_url, created_at: r.created_at, read_at: r.read_at }); }); return [...M.values()]; },
   async modFb() { const { data, error } = await sb.from('feedback').select('*').order('created_at', { ascending: false }).limit(200); if (error) throw /feedback|does not exist/.test(error.message || '') ? new Error('FB_NOT_READY') : error; const ids = [...new Set((data || []).map(x => x.user_id))], pr = ids.length ? await sb.rpc('profile_names', { p_ids: ids }) : { data: [] }; return (data || []).map(x => ({ ...x, author: ((pr.data || []).find(p => p.id === x.user_id) || {}).display_name || 'Okänd' })); },
+  async deliver3d(id, url, body) { const { error } = await sb.rpc('mod_deliver_3d', { p_feedback_id: id, p_url: url, p_body: body }); if (error) throw error; },
   async modFbSet(id, st) { const { error } = await sb.from('feedback').update({ status: st }).eq('id', id); if (error) throw error; },
   async logIdChoice(from, to) { try { await sb.rpc('log_id_choice', { p_from: from, p_to: to }); } catch (e) { console.warn('Roothood:', e); } },
   async modIdConf() { const { data, error } = await sb.rpc('mod_id_confusions'); if (error) throw error; return data || []; },
@@ -10012,7 +10014,7 @@ function emoToggle(ev) { if (ev) { ev.preventDefault(); ev.stopPropagation(); } 
 function chatV() {
   const M = S.chatMsgs;
   return `<div class="chatpg">${topbar(esc(S.chatName || 'Meddelanden'), "openMsgs()")}${S.chatAd ? `<div class="pad" style="padding-bottom:0"><div class="setcard" style="padding:10px 12px;font-size:14px">Om annonsen: <b>${esc(S.chatAd.title || '')}</b></div></div>` : ''}
-  <div class="pad chatl">${S.chatErr ? `<p class="formmsg">${esc(S.chatErr)}</p>` : M == null ? '<p class="mut">Hämtar…</p>' : M.length ? M.map((m, i) => `${m.post_id && m.post_id !== (M[i - 1] || {}).post_id ? `<div class="adctx">${m.ad_title ? 'Gäller annonsen: <b>' + esc(m.ad_title) + '</b>' : 'Gäller en borttagen annons'}</div>` : ''}<div class="bub ${m.mine ? 'me' : ''}">${m.photo_url ? `<img class="bimg${/\/plantimg\//.test(m.photo_url) ? ' b3d' : ''}" src="${esc(m.photo_url)}" alt="Bild i meddelandet" loading="lazy" onclick="this.classList.toggle('big')">` : ''}${m.body ? `<span>${chatBody(m.body)}</span>` : ''}${m.photo_url && !m.mine && S.chatId !== NYCK ? `<button class="chatrep" onclick="openReport('photo', ${jsArg(m.photo_url)})">Rapportera bild</button>` : ''}<small>${ago(m.created_at)}</small></div>`).join('') : '<p class="mut" style="text-align:center;margin:24px 0">Skriv det första meddelandet.</p>'}</div>
+  <div class="pad chatl">${S.chatErr ? `<p class="formmsg">${esc(S.chatErr)}</p>` : M == null ? '<p class="mut">Hämtar…</p>' : M.length ? M.map((m, i) => `${m.post_id && m.post_id !== (M[i - 1] || {}).post_id ? `<div class="adctx">${m.ad_title ? 'Gäller annonsen: <b>' + esc(m.ad_title) + '</b>' : 'Gäller en borttagen annons'}</div>` : ''}<div class="bub ${m.mine ? 'me' : ''}">${m.photo_url ? `<img class="bimg${/\/plantimg\//.test(m.photo_url) || is3dPh(m.photo_url) ? ' b3d' : ''}" src="${esc(m.photo_url)}" alt="Bild i meddelandet" loading="lazy" onclick="this.classList.toggle('big')">` : ''}${m.body ? `<span>${chatBody(m.body)}</span>` : ''}${m.photo_url && !m.mine && S.chatId !== NYCK ? `<button class="chatrep" onclick="openReport('photo', ${jsArg(m.photo_url)})">Rapportera bild</button>` : ''}<small>${ago(m.created_at)}</small></div>`).join('') : '<p class="mut" style="text-align:center;margin:24px 0">Skriv det första meddelandet.</p>'}</div>
   <div class="chatdock">${emoPickerV()}
   <form class="chatf" onsubmit="event.preventDefault();sendChat()">${dmPhotoBtn()}<button type="button" class="circ" style="width:40px;height:40px;font-size:18px" onclick="emoToggle(event)" aria-label="Egna emojis">🌿</button><textarea id="dmt" rows="1" maxlength="1000" placeholder="Meddelande" oninput="S.dmDraft=this.value;dmGrow(this)">${esc(S.dmDraft || '')}</textarea><button class="btn sm" ${S.chatBusy ? 'disabled' : ''}>Skicka</button></form></div></div>`;
 }
@@ -10258,12 +10260,108 @@ const is3d = f => /^3D-bild:/.test(f.body || '');
 async function fbDownload(u) { try { const r = await fetch(u), b = await r.blob(), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'roothood-foto-' + Date.now() + '.jpg'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } catch (e) { toast('Fotot gick inte att ladda hem'); } }
 function modFbV(D, t) { const st = { new: 'Ny', seen: 'Sedd', fixed: 'Fixad', wontfix: 'Görs inte' }, kd = { bug: '🐞 Fel', idea: '💡 Förslag', other: 'Annat' };
   const sorted = [...(D || [])].sort(FB_SORTS[S.modFbSort || 'urg'][1]);
-  return `<div class="pad">${sorted.length ? modStatusGroups(sorted, st).map(([k, L]) => `<details class="mgrp" ${(k === 'fixed' || k === 'wontfix') && !L.some(f => f.id === S.fbFocus) ? '' : 'open'}><summary>${st[k] || 'Övrigt'} <em class="tabn">${L.length}</em></summary>${L.map(f => `<div class="card modc" id="fbc${f.id}" style="padding:14px;margin-bottom:12px"><small class="mut">${kd[f.kind] || ''} · ${esc(f.author || '')} · ${ago(f.created_at)} · ${esc(f.version || '')}</small><p style="white-space:pre-wrap;margin:6px 0">${esc(f.body)}</p>${fbUrls(f.photo_url).length ? `<div class="fbshots">${fbUrls(f.photo_url).map((u, i) => `<img class="fbshot" src="${esc(u)}" alt="Bifogad skärmbild ${i + 1}" onclick="this.classList.toggle('big')" onerror="fbBroken(this)"><button class="btn sm line" style="margin:4px 0 8px" onclick="fbDownload(${jsArg(u)})">${ic('ph-download-simple', 'currentColor', 15)} Ladda hem foto ${fbUrls(f.photo_url).length > 1 ? i + 1 : ''}</button>`).join('')}</div>` : ''}<p style="margin:4px 0;font-size:14px"><b>Sida:</b> ${esc(f.view || 'okänd')}</p>${f.display_info ? `<p style="margin:4px 0;font-size:14px"><b>Inställningar:</b> ${esc(f.display_info)}</p>` : ''}<small class="mut" style="display:block;word-break:break-all">${esc((f.ua || '').slice(0, 120))}</small>
+  return `<div class="pad">${sorted.length ? modStatusGroups(sorted, st).map(([k, L]) => `<details class="mgrp" ${(k === 'fixed' || k === 'wontfix') && !L.some(f => f.id === S.fbFocus) ? '' : 'open'}><summary>${st[k] || 'Övrigt'} <em class="tabn">${L.length}</em></summary>${L.map(f => `<div class="card modc" id="fbc${f.id}" style="padding:14px;margin-bottom:12px"><small class="mut">${kd[f.kind] || ''} · ${esc(f.author || '')} · ${ago(f.created_at)} · ${esc(f.version || '')}</small><p style="white-space:pre-wrap;margin:6px 0">${esc(f.body)}</p>${fbUrls(f.photo_url).length ? `<div class="fbshots">${fbUrls(f.photo_url).map((u, i) => `<img class="fbshot" src="${esc(u)}" alt="Bifogad skärmbild ${i + 1}" onclick="this.classList.toggle('big')" onerror="fbBroken(this)"><button class="btn sm line" style="margin:4px 0 8px" onclick="fbDownload(${jsArg(u)})">${ic('ph-download-simple', 'currentColor', 15)} Ladda hem foto ${fbUrls(f.photo_url).length > 1 ? i + 1 : ''}</button>`).join('')}</div>` : ''}${is3d(f) && f.status !== 'fixed' ? d3ModV(f) : ''}<p style="margin:4px 0;font-size:14px"><b>Sida:</b> ${esc(f.view || 'okänd')}</p>${f.display_info ? `<p style="margin:4px 0;font-size:14px"><b>Inställningar:</b> ${esc(f.display_info)}</p>` : ''}<small class="mut" style="display:block;word-break:break-all">${esc((f.ua || '').slice(0, 120))}</small>
     ${frThreadV(f)}
     <div class="chips2 sm" style="margin-top:8px">${Object.entries(st).map(([k, n]) => `<button class="${f.status === k ? 'on' : ''}" onclick="modFbSet(${f.id},'${k}')">${n}</button>`).join('')}</div></div>`).join('')}</details>`).join('') : `<p class="mut">${t === 'err' ? 'Inga felrapporter än.' : t === 'd3' ? 'Inga ansökningar om 3D-bild än.' : t === 'nyckl' ? 'Inget har kommit in via felknappen än.' : 'Inga förslag eller annan feedback än.'}</p>`}</div>`; }
+// ===== Moderering: gör 3D-bild med Gemini (kopiera prompt, dela foto, klistra in svaret, klipp ut, skicka) =====
+const d3Name = f => ((f.body || '').split('\n')[0].replace(/^3D-bild:\s*/, '') || 'växt').trim();
+function d3Prompt(f) { const xt = ((S.d3Extra || {})[f.id] || '').trim(); return `Look at the attached photo. It shows a real plant: ${d3Name(f)}. First study the photo carefully: count the leaves, note the exact leaf shape and leaf tips, the colors and patterns, and the pot's shape, color and material.${xt ? '\n\nSpecial note for this plant (follow this even where it conflicts with the rules below): ' + xt : ''}
+
+Create a clean, soft 3D-render illustration of THIS exact plant, styled like a cute collectible toy figure:
+- Exact match: keep the same number and arrangement of leaves, the same colors and patterns, and the same pot color and material. If the plant sits in a basket, a cover pot, a hanging holder or a special mount, keep that. Do not add any new leaves or shoots, and no small baby leaves at the soil.
+- Smooth and cute, but accurate shape: make the leaves plump, soft, and completely smooth and flat with clean, even edges (no waves, ripples, twists or curls). Keep the exact leaf outline and leaf tips from the photo: pointed and tapering tips stay just as pointed, heart-shaped leaves stay heart-shaped. The cuteness comes from the plump smooth leaves and a slightly rounder, chubby pot, not from rounder leaf shapes. No faces or eyes.
+- Healthy and perky: lift all leaves and stems up and outwards in a happy, perky way, with no drooping leaves and no leaves hanging down below the pot (unless the plant naturally trails or hangs, then keep that growth habit). Clean fresh colors, no dust, no brown tips, no damaged or yellow leaves, neat dark soil.
+- Composition: camera slightly from the front and above. The pot must stand on an invisible floor at the bottom, not float. Place the pot low in the image with the leaves above and around it. Zoom out so the WHOLE plant fits inside the image with clear cyan space on all sides. No leaf may touch or go past the edge.
+- Clean-up and background: remove everything else from the photo (windowsill, table, shelf, wall, room, other plants, people, shadows, reflections, text). Flat pure cyan background (#00FFFF), soft even lighting, no shadows on the background, no text, no border. One single plant, one image, portrait format.`; }
+const D3X = [
+  ['Vridna blad', 'The leaves of this plant are naturally curled and twisted. Keep the curled, twisted leaf shape exactly as in the photo. Do NOT straighten or flatten them.'],
+  ['Hållare, ingen kruka', 'There is no pot: the plant sits in a holder or stand. Keep that holder or stand exactly as in the photo, and show the whole plant and the whole holder.'],
+  ['Hängväxt', 'This is a trailing or hanging plant. Keep its trailing growth habit and let the stems hang naturally.'],
+  ['Behåll bladformen', 'Keep the exact leaf outline and leaf tips from the photo.'],
+  ['Färgerna ska stämma', 'Match the exact colors of the leaves and the pot from the photo, do not make them darker, bluer or more olive.']];
+function d3Add(id, i) { S.d3Extra = S.d3Extra || {}; const c = (S.d3Extra[id] || '').trim(), t = D3X[i][1]; if (!c.includes(t)) S.d3Extra[id] = (c ? c + ' ' : '') + t; keepMain(); }
+const d3Blob = {};
+async function d3Orig(f) { const u = fbUrls(f.photo_url)[0]; if (!u) throw new Error('Ingen bild'); if (!d3Blob[f.id]) { const r = await fetch(u); d3Blob[f.id] = await r.blob(); } return d3Blob[f.id]; }
+const d3F = id => (S.modData || []).find(x => x.id === id);
+async function d3Copy(id) { const f = d3F(id); if (!f) return; try { await navigator.clipboard.writeText(d3Prompt(f)); toast('Prompten är kopierad'); } catch (e) { toast('Kunde inte kopiera prompten'); } }
+async function d3Gemini(id) { const f = d3F(id); if (!f) return; const txt = d3Prompt(f); let copied = false;
+  try { await navigator.clipboard.writeText(txt); copied = true; } catch (e) {}
+  try { const b = await d3Orig(f), file = new File([b], 'roothood-foto.jpg', { type: b.type || 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: txt }); toast(copied ? 'Välj Gemini. Prompten är kopierad om den inte följde med.' : 'Välj Gemini'); return; }
+    fbDownload(fbUrls(f.photo_url)[0]); toast(copied ? 'Fotot laddas hem och prompten är kopierad' : 'Fotot laddas hem');
+  } catch (e) { if (e && e.name === 'AbortError') return; toast(e && e.name === 'NotAllowedError' ? 'Tryck en gång till' : 'Det gick inte att dela fotot'); } }
+async function d3Paste(id) {
+  try { if (!navigator.clipboard || !navigator.clipboard.read) throw new Error('nope'); const items = await navigator.clipboard.read();
+    for (const it of items) { const t = it.types.find(x => x.startsWith('image/')); if (t) return d3Process(id, await it.getType(t)); }
+    toast('Ingen bild att klistra in. Håll fingret på bilden i Gemini och välj Kopiera bild.'); }
+  catch (e) { toast('Telefonen tillåter inte att klistra in bilder här. Använd Välj bild i stället.'); } }
+function d3File(id, inp) { const f = inp.files && inp.files[0]; inp.value = ''; if (f) d3Process(id, f); }
+function d3Redo(id) { const r = (S.d3Res || {})[id]; if (r) URL.revokeObjectURL(r.url); delete (S.d3Res || {})[id]; keepMain(); }
+async function d3Process(id, blob) { S.d3Work = id; keepMain(); await new Promise(r => setTimeout(r, 30));
+  try { const R = await d3Cut(blob); (S.d3Res = S.d3Res || {})[id] = Object.assign(R, { url: URL.createObjectURL(R.blob) }); }
+  catch (e) { toast('Bilden gick inte att klippa ut. Försök med en annan bild.'); }
+  S.d3Work = null; keepMain(); }
+// Tar bort turkos bakgrund, städar bort småbitar, beskär och gör webp. Kollar samtidigt att resultatet ser rimligt ut.
+async function d3Cut(blob) {
+  const bmp = await createImageBitmap(blob), W = bmp.width, H = bmp.height, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0); const im = x.getImageData(0, 0, W, H), d = im.data, N = W * H, A = new Float32Array(N);
+  let bg = 0; for (let i = 0; i < N; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2], k = Math.min(g, b) - r, a = 1 - Math.max(0, Math.min(1, (k - 60) / 90)); A[i] = a; if (a < 0.5) bg++;
+  }
+  // Bakgrund = turkosa pixlar som hänger ihop med helt turkosa områden. Turkosa toner inne i motivet (t.ex. en mintgrön kruka) rörs inte.
+  { const B = new Uint8Array(N), Q0 = new Int32Array(N); let h = 0, t = 0; for (let i = 0; i < N; i++) if (A[i] < 0.05) { B[i] = 1; Q0[t++] = i; }
+    while (h < t) { const p = Q0[h++], px = p % W; for (const q of [px > 0 ? p - 1 : -1, px < W - 1 ? p + 1 : -1, p - W, p + W]) if (q >= 0 && q < N && !B[q] && A[q] < 0.5) { B[q] = 1; Q0[t++] = q; } }
+    const E = new Uint8Array(N); for (let i = 0; i < N; i++) if (B[i]) { const px = i % W; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const qx = px + dx, q = i + dy * W + dx; if (qx >= 0 && qx < W && q >= 0 && q < N) E[q] = 1; } }
+    bg = 0; for (let i = 0; i < N; i++) { if (B[i]) { A[i] = 0; bg++; } else if (!E[i]) A[i] = 1; else { const r = d[i * 4]; d[i * 4 + 1] = Math.min(d[i * 4 + 1], r + 40); d[i * 4 + 2] = Math.min(d[i * 4 + 2], r + 40); } } }
+  let bord = 0, bordBg = 0; for (let X = 0; X < W; X++) for (const Y of [0, H - 1]) { bord++; if (A[Y * W + X] < 0.5) bordBg++; } for (let Y = 0; Y < H; Y++) for (const X of [0, W - 1]) { bord++; if (A[Y * W + X] < 0.5) bordBg++; }
+  // Delar av motivet (sammanhängande områden)
+  const lab = new Int32Array(N), Q = new Int32Array(N), comps = []; let n = 0;
+  for (let s = 0; s < N; s++) { if (lab[s] || A[s] < 0.5) continue; n++; let h = 0, t = 0, cnt = 0, x0 = W, y0 = H, x1 = 0, y1 = 0; Q[t++] = s; lab[s] = n;
+    while (h < t) { const p = Q[h++], px = p % W, py = (p - px) / W; cnt++; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+      if (px > 0 && !lab[p - 1] && A[p - 1] >= 0.5) { lab[p - 1] = n; Q[t++] = p - 1; } if (px < W - 1 && !lab[p + 1] && A[p + 1] >= 0.5) { lab[p + 1] = n; Q[t++] = p + 1; }
+      if (py > 0 && !lab[p - W] && A[p - W] >= 0.5) { lab[p - W] = n; Q[t++] = p - W; } if (py < H - 1 && !lab[p + W] && A[p + W] >= 0.5) { lab[p + W] = n; Q[t++] = p + W; } }
+    comps.push({ n, cnt, x0, y0, x1, y1 }); }
+  if (!comps.length) throw new Error('empty');
+  const big = Math.max(...comps.map(q => q.cnt)), keep = new Set(comps.filter(q => q.cnt >= big * 0.01).map(q => q.n)), K = comps.filter(q => keep.has(q.n));
+  const dropped = comps.filter(q => !keep.has(q.n)).reduce((s2, q) => s2 + q.cnt, 0);
+  let x0 = Math.min(...K.map(q => q.x0)), y0 = Math.min(...K.map(q => q.y0)), x1 = Math.max(...K.map(q => q.x1)), y1 = Math.max(...K.map(q => q.y1));
+  // Halvgenomskinliga kantpixlar hör till närmaste behållna del; allt annat utanför tas bort
+  for (let i = 0; i < N; i++) { let a = A[i]; if (a >= 0.5) { if (!keep.has(lab[i])) a = 0; } else if (a > 0) { const px = i % W, py = (i - px) / W; if (px < x0 - 2 || px > x1 + 2 || py < y0 - 2 || py > y1 + 2) a = 0; } d[i * 4 + 3] = Math.round(a * 255); }
+  x.putImageData(im, 0, 0);
+  const warns = [];
+  if (bg / N < 0.25) warns.push('Bakgrunden verkar inte vara turkos. Be Gemini göra om med turkos bakgrund.');
+  if (bordBg / bord < 0.9) warns.push('Kanten runt bilden är inte turkos överallt. Det kan finnas rester av rummet, eller så är växten avklippt.');
+  if (x0 <= 2 || y0 <= 2 || x1 >= W - 3 || y1 >= H - 3) warns.push('Växten når ut till kanten av bilden och kan vara avklippt.');
+  if (K.length > 4) warns.push('Bilden består av flera lösa delar. Kolla att det inte är rester av bakgrunden.');
+  if (dropped > big * 0.03) warns.push('Rester av bakgrunden togs bort. Kolla att inget av växten saknas.');
+  const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.02), cx = Math.max(0, x0 - pad), cy = Math.max(0, y0 - pad), cw = Math.min(W, x1 + pad + 1) - cx, ch = Math.min(H, y1 + pad + 1) - cy;
+  const sc = Math.min(1, 800 / ch), o = document.createElement('canvas'); o.width = Math.round(cw * sc); o.height = Math.round(ch * sc);
+  const ox = o.getContext('2d'); ox.imageSmoothingQuality = 'high'; ox.drawImage(c, cx, cy, cw, ch, 0, 0, o.width, o.height);
+  const out = await new Promise(r => o.toBlob(r, 'image/webp', 0.86)); if (!out || out.type !== 'image/webp') throw new Error('webp');
+  return { blob: out, warns };
+}
+async function d3Deliver(id) { const f = d3F(id), R = (S.d3Res || {})[id]; if (!f || !R || S.d3Busy) return; S.d3Busy = true; keepMain();
+  try { const path = S.user.id + '/3d/' + id + '-' + Date.now() + '.webp';
+    const { error } = await sb.storage.from('plant-photos').upload(path, R.blob, { contentType: 'image/webp' }); if (error) throw error;
+    const url = sb.storage.from('plant-photos').getPublicUrl(path).data.publicUrl;
+    await api.deliver3d(id, url, 'Hej! Din 3D-bild av ' + d3Name(f) + ' är klar. Du hittar den bland bilderna på din växt. Vi har gjort den lite gulligare än verkligheten. Tack för att du ansökte! Hälsningar Roothood-crew');
+    f.status = 'fixed'; URL.revokeObjectURL(R.url); delete S.d3Res[id]; S.modFr = await api.fbReplies().catch(() => S.modFr); toast('3D-bilden är skickad till användaren'); }
+  catch (e) { toast(errMsg(e)); }
+  S.d3Busy = false; keepMain(); }
+function d3ModV(f) { const id = f.id, R = (S.d3Res || {})[id];
+  return `<div class="d3mod" style="margin:10px 0;padding:12px;border-radius:12px;background:var(--surf)"><b>Gör 3D-bilden</b>
+  <p class="mut" style="font-size:13px;margin:4px 0 8px">1. Lägg vid behov till en extra rad om växten. 2. Tryck Skicka till Gemini och välj Gemini. Prompten är kopierad, så klistra in den om den inte följde med.<br>3. Håll fingret på bilden du får och välj Kopiera bild.<br>4. Kom tillbaka hit och tryck Klistra in 3D-bild.</p>
+  <label class="fl" for="d3x${id}" style="margin:6px 0 4px;font-size:13px">Extra till Gemini (valfritt)</label>
+  <div class="chips2 sm" style="margin-bottom:6px">${D3X.map(([n], i) => `<button onclick="d3Add(${id},${i})">${n}</button>`).join('')}</div>
+  <textarea id="d3x${id}" rows="2" maxlength="600" placeholder="Skriv något extra om just den här växten, på svenska eller engelska. Det läggs in i prompten." style="width:100%;margin-bottom:8px" oninput="(S.d3Extra=S.d3Extra||{})[${id}]=this.value">${esc((S.d3Extra || {})[id] || '')}</textarea>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="d3Gemini(${id})">${ic('ph-share-network', 'currentColor', 15)} Skicka till Gemini</button><button class="btn sm line" onclick="d3Copy(${id})">Kopiera prompten</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" onclick="d3Paste(${id})">${ic('ph-clipboard-text', 'currentColor', 15)} Klistra in 3D-bild</button><label class="btn sm line" style="margin:0">Välj bild<input type="file" accept="image/*" class="sr" onchange="d3File(${id},this)"></label></div>
+  ${S.d3Work === id ? '<p class="mut" style="margin:10px 0 0">Klipper ut bilden…</p>' : ''}
+  ${R ? `<div style="margin-top:12px"><img class="bimg b3d" src="${esc(R.url)}" alt="Färdig 3D-bild" style="max-width:240px" onclick="this.classList.toggle('big')">
+    ${R.warns.length ? R.warns.map(w => `<p style="margin:6px 0;font-size:14px">⚠️ ${esc(w)}</p>`).join('') : '<p style="margin:6px 0;font-size:14px">✅ Bakgrunden är borttagen och hela växten är med.</p>'}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" ${S.d3Busy ? 'disabled' : ''} onclick="d3Deliver(${id})">${S.d3Busy ? 'Skickar…' : 'Skicka till användaren'}</button><button class="btn sm line" onclick="d3Redo(${id})">Gör om</button></div></div>` : ''}</div>`; }
 function frList(id) { return (S.modFr || []).filter(r => r.feedback_id === id); }
 function frThreadV(f) { const L = frList(f.id), d = (S.frDraft || {})[f.id] || '', ph = (S.frPh || {})[f.id], nw = L.filter(r => !r.from_team && !r.read_at).length;
-  return `<div class="frt" style="margin-top:10px;border-top:1px solid var(--line,#e5e5e5);padding-top:8px">${L.length ? `<div class="chatl" style="padding:0">${L.map(r => `<div class="bub ${r.from_team ? 'me' : ''}"><small><b>${r.from_team ? 'Nyckelpigan' : esc(f.author || 'Användaren')}</b></small>${r.photo_url ? `<img class="bimg${/\/plantimg\//.test(r.photo_url) ? ' b3d' : ''}" src="${esc(r.photo_url)}" alt="Bild" loading="lazy" onclick="this.classList.toggle('big')">` : ''}${r.body ? `<span style="white-space:pre-wrap">${esc(r.body)}</span>` : ''}<small>${ago(r.created_at)}${!r.from_team && !r.read_at ? ' · ny' : ''}</small></div>`).join('')}</div>` : ''}
+  return `<div class="frt" style="margin-top:10px;border-top:1px solid var(--line,#e5e5e5);padding-top:8px">${L.length ? `<div class="chatl" style="padding:0">${L.map(r => `<div class="bub ${r.from_team ? 'me' : ''}"><small><b>${r.from_team ? 'Nyckelpigan' : esc(f.author || 'Användaren')}</b></small>${r.photo_url ? `<img class="bimg${/\/plantimg\//.test(r.photo_url) || is3dPh(r.photo_url) ? ' b3d' : ''}" src="${esc(r.photo_url)}" alt="Bild" loading="lazy" onclick="this.classList.toggle('big')">` : ''}${r.body ? `<span style="white-space:pre-wrap">${esc(r.body)}</span>` : ''}<small>${ago(r.created_at)}${!r.from_team && !r.read_at ? ' · ny' : ''}</small></div>`).join('')}</div>` : ''}
   ${nw ? `<button class="btn sm line" onclick="frRead(${f.id})">Markera svar som lästa (${nw})</button>` : ''}
   <details ${L.length ? 'open' : ''}><summary class="mut" style="cursor:pointer;margin:6px 0">${L.length ? 'Svara som Nyckelpigan' : 'Svara användaren som Nyckelpigan'}</summary>
   <div style="display:flex;gap:6px;align-items:flex-end"><textarea id="frt${f.id}" rows="2" maxlength="2000" style="flex:1" placeholder="Skriv svar. Det skickas från Nyckelpigan, inte från ditt namn." oninput="(S.frDraft=S.frDraft||{})[${f.id}]=this.value">${esc(d)}</textarea></div>
@@ -12947,7 +13045,7 @@ function toggleRealPhoto(pid) {
 // Bilden kan vara växtens egen (photo_url) eller hämtad från Wikipedia eller Wikimedia Commons (IMG).
 function reportPlantPhoto(pid) { if (needLogin()) return; const p = S.plants.find(x => x.id === pid), url = p && (p.photo_url || (IMG[p.latin_name] || {}).src); if (!url) return toast('Bilden har inte laddats än. Försök igen om en stund.'); S.rep = { kind: 'photo', id: url, pid: null }; openModal('report'); }
 // Eget foto först, annars samma bild som på växtens sida (Växtbibliotekets bild), sist en ritad kruka
-const is3dPh = u => /(^|\/)plantimg\/3d\//.test(u || '');
+const is3dPh = u => /(^|\/)plantimg\/3d\/|\/plant-photos\/[^/]+\/3d\//.test(u || '');
 function myPh(m) { if (m.photo) return `<div class="ph has-img${is3dPh(m.photo) ? ' phs' : ''}" style="--h:0"><img src="${esc(m.photo)}" alt="" loading="lazy"></div>`; const p = m.plant_id && (S.plants || []).find(x => x.id === m.plant_id); return p && p.photo_url ? plantPh(p) : shelfPh(m.plant_id) || ph(m.latin, m.category, m.name); }
 async function insertUP(row) {
   if (!newRemind()) row.remind = false;
@@ -18732,7 +18830,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.571';
+const APP_VERSION = 'Beta 0.572';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];

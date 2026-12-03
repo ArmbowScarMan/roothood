@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.572', '4 dec', ['Moderering: 3D-ansökningar har nya knappar. Skicka fotot och prompten till Gemini, klistra in bilden du får tillbaka, och appen tar bort bakgrunden, kollar bilden och skickar den till användaren med ett knapptryck.', 'Moderering: Prompten till Gemini är ny och gör växterna gulligare med släta blad, och det finns ett fält för extra instruktioner om just den växten, till exempel för vridna blad eller växter i hållare.']],
   ['Beta 0.571', '3 dec', ['På en av dina växter kan du nu svepa höger för att komma till nästa växt i samlingen och vänster för föregående. Ordningen är samma som i Min samling.']],
   ['Beta 0.570', '3 dec', ['Moderering: Fyra nya 3D-bilder är utlämnade till användare.']],
   ['Beta 0.569', '3 dec', ['3D-bilder visas nu hela, precis som växtbilderna i Hyllan, i stället för beskurna och inzoomade. Din egen 3D-bild ersätter nu den vanliga bilden på växten i Hyllan på startsidan. Att ansöka om en 3D-bild är en Pro-funktion.']],
