@@ -3102,7 +3102,7 @@ const sbApi = {
   async log(upId) { const { data, error } = await sb.from('care_log').select('id,user_plant_id,kind,done_on,note,created_at').eq('user_plant_id', upId).order('done_on', { ascending: false }); if (error) throw error; return data; },
   async addLog(upId, kind, date, note) { const { error } = await sb.from('care_log').insert({ user_plant_id: upId, kind, done_on: date, note: note || null }); if (error) throw error; },
   async delLog(id) { const { error } = await sb.from('care_log').delete().eq('id', id); if (error) throw error; },
-  async savePush(sub) { const j = sub.toJSON(); const { error } = await sb.rpc('save_push', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }); if (error) throw error; },
+  async savePush(sub) { const j = sub.toJSON(), base = { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }; let { error } = await sb.rpc('save_push', { ...base, p_in_app: isInstalled() }); if (error) ({ error } = await sb.rpc('save_push', base)); if (error) throw error; },
   async deletePush(endpoint) { const { error } = await sb.from('push_subscriptions').delete().eq('endpoint', endpoint); if (error) throw error; },
   async plants() {
     const all = [];
@@ -18633,7 +18633,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.554';
+const APP_VERSION = 'Beta 0.555';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
