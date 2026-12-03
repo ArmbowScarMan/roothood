@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.559', '3 dec', ['Moderering: Statistiken har fått ett reglage för timmar. Tryck på Timmar och dra mellan 1 och 48 timmar.']],
   ['Beta 0.558', '3 dec', ['Raden på Start visar nu också när någon har sått eller skördat något. Du väljer själv vem som får se det under Profil, Vem ser vad, Sådd och skörd.']],
   ['Beta 0.557', '3 dec', ['Luftväxter (Tillandsia) har fått ett eget formulär: i stället för kruka och jord väljer du hur den sitter, till exempel fri på hylla, på bark, hängande eller i glas. Sortlistan är dessutom ändrad till en rad som du sveper i sidled och som filtrerar medan du skriver.']],
   ['Beta 0.556', '3 dec', ['Lägg till egen växt: när du skriver namnet visas växter som redan finns i växtbiblioteket under fältet, med en knapp för att lägga till dem direkt. Då slipper du skapa en växt som redan finns.']],

@@ -486,7 +486,7 @@ button.shot{cursor:pointer}
 .chips2.scrx{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 2px 6px;scroll-snap-type:x proximity}.chips2.scrx::-webkit-scrollbar{display:none}.chips2.scrx button{flex:none;scroll-snap-align:start}
 .ovf:not(.end){-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 36px),transparent)}
 .tab .tabn{font-style:normal;display:inline-block;min-width:18px;margin-left:5px;padding:0 6px;border-radius:99px;background:var(--acc);color:#fff;font-size:11.5px;line-height:18px;text-align:center;vertical-align:1px}
-.seg2.msper,.seg2.sowtabs{gap:2px;padding:4px}.seg2.msper button,.seg2.sowtabs button{font-size:13px;padding:8px 0;white-space:nowrap}
+.mshrs{margin:10px 4px 4px}.mshrs label{display:block;margin-bottom:4px}.mshrs input{width:100%;accent-color:#9ccf7a;height:28px}.mshrsc{display:flex;justify-content:space-between;font-size:12px}.seg2.msper,.seg2.sowtabs{gap:2px;padding:4px}.seg2.msper button,.seg2.sowtabs button{font-size:13px;padding:8px 0;white-space:nowrap}
 .dbvbtn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:999px;background:var(--surf);color:var(--ink);box-shadow:var(--sh);border:0;cursor:pointer;margin-left:8px;flex:0 0 auto}
 .dbrows{display:flex;flex-direction:column;gap:8px;padding:12px 18px 0}
 .drow{display:flex;align-items:center;gap:8px;background:var(--surf);border-radius:16px;box-shadow:var(--sh);content-visibility:auto;contain-intrinsic-size:auto 76px}
@@ -10093,8 +10093,11 @@ function userDaysHtml(u) {
 }
 async function msUserToggle(id) { if (S.msUser === id) { S.msUser = null; return keepMain(); } S.msUser = id; S.msUF = S.msUF || {}; msUserDays(id); keepMain(); if (S.msUF[id]) return;
   const P = msPer(); try { S.msUF[id] = await (P.h ? api.modUsageUserFeaturesH(id, P.h) : api.modUsageUserFeatures(id, P.d)); } catch (e) { S.msUF[id] = { err: e.message === 'STATS_NOT_READY' ? (P.h ? 'Kör SQL-filen 060-statistik-per-timme i Supabase först.' : 'Kör SQL-filen 059-statistik-per-testare i Supabase först.') : errMsg(e) }; } keepMain(); }
-const MS_PER = [['h12', '12 t'], ['h24', '24 t'], ['h48', '48 t'], ['d7', '7 d'], ['d14', '14 d'], ['d30', '30 d'], ['d90', '90 d']];
-function msPer() { const k = S.msP || 'd30', n = +k.slice(1); return k[0] === 'h' ? { h: n } : { d: n }; }
+const MS_PER = [['h', 'Timmar'], ['d7', '7 d'], ['d14', '14 d'], ['d30', '30 d'], ['d90', '90 d']];
+function msHrs() { let h = +S.msH; if (!h) { try { h = +localStorage.getItem('rh_msH'); } catch (e) { } } return Math.min(48, Math.max(1, Math.round(h) || 24)); }
+function msHLbl(h) { return 'Senaste ' + (h === 1 ? 'timmen' : h + ' timmar'); }
+function msSetH(v) { const h = Math.min(48, Math.max(1, Math.round(+v) || 24)); S.msH = h; try { localStorage.setItem('rh_msH', h); } catch (e) { } S.msP = 'h' + h; S.modData = null; keepMain(); loadMod(); }
+function msPer() { const k = S.msP || 'd30', n = +k.slice(1); return k[0] === 'h' ? { h: Math.min(48, Math.max(1, n || 24)) } : { d: n || 30 }; }
 function msHourRows(rows, h) { const m = new Map((rows || []).map(r => [new Date(r.hour).getTime(), r])), now = new Date(); now.setMinutes(0, 0, 0); const out = [];
   for (let i = h - 1; i >= 0; i--) { const t = now.getTime() - i * 36e5, r = m.get(t); out.push({ day: new Date(t).toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), users: r ? r.users : 0, uses: r ? r.uses : 0 }); } return out; }
 function statTilesHtml(D, per, tot) {
@@ -10191,7 +10194,7 @@ function msTimeUsersHtml(D) {
 }
 async function msTUToggle(uid) { S.msTUo = S.msTUo === uid ? null : uid; keepMain(); if (S.msTUo && !(S.msTU || {})[uid]) { const P = msPer(); try { (S.msTU = S.msTU || {})[uid] = await api.modTimeUserFeatures(uid, P.h || P.d * 24); } catch (e) { S.msTU[uid] = []; } keepMain(); } }
 function modStatsV(D) { if (!D || !D.f) return '<p class="mut" style="margin:12px 18px">Hämtar…</p>'; const AS = D.f.find(x => x.feature === 'appstart'); D = Object.assign({}, D, { f: D.f.filter(x => x.feature !== 'appstart'), appstarts: AS ? AS.uses : 0 }); const P = msPer(), pk = S.msP || 'd30', per = P.h ? 'timme' : 'dag', mx = Math.max(1, ...D.f.map(x => x.users)), md = Math.max(1, ...D.days.map(x => x.users)), tot = D.f.reduce((a, x) => a + x.uses, 0), maxU = Math.max(1, ...((D.users || []).map(x => x.uses)));
-  return `<div class="pad"><div class="seg2 inset msper" role="tablist" aria-label="Period">${MS_PER.map(([k, n]) => `<button class="${pk === k ? 'on' : ''}" role="tab" aria-selected="${pk === k}" onclick="S.msP='${k}';S.modData=null;keepMain();loadMod()">${n}</button>`).join('')}</div>
+  return `<div class="pad"><div class="seg2 inset msper" role="tablist" aria-label="Period">${MS_PER.map(([k, n]) => { const on = k === 'h' ? !!P.h : pk === k; return `<button class="${on ? 'on' : ''}" role="tab" aria-selected="${on}" onclick="${k === 'h' ? 'msSetH(msHrs())' : `S.msP='${k}';S.modData=null;keepMain();loadMod()`}">${n}</button>`; }).join('')}</div>${P.h ? `<div class="mshrs"><label for="mshr"><b id="mshrl">${msHLbl(P.h)}</b></label><input id="mshr" type="range" min="1" max="48" step="1" value="${P.h}" aria-label="Antal timmar" oninput="document.getElementById('mshrl').textContent=msHLbl(+this.value)" onchange="msSetH(this.value)"><div class="mshrsc mut" aria-hidden="true"><span>1 t</span><span>24 t</span><span>48 t</span></div></div>` : ''}
   ${statTilesHtml(D, per, tot)}
   ${statChartsHtml(D, tot)}
   <div class="setcard msSec${msCls('aktiva')}" style="margin-top:12px;padding:14px"><button class="msH" aria-expanded="${!!(S.msOpen||{})['aktiva']}" onclick="msSecTog(this,'aktiva')"><b>Aktiva personer per ${per}</b><span class="msChev" aria-hidden="true">${msChev('aktiva')}</span></button><div class="msday" role="img" aria-label="Aktiva personer per ${per}">${D.days.map(x => `<span title="${x.day}: ${x.users} personer" style="height:${Math.round(x.users / md * 100)}%"></span>`).join('')}</div><small class="mut">${D.days.length ? D.days[0].day + ' till ' + D.days[D.days.length - 1].day + ' · högst ' + md + ' personer på en ' + per : 'Ingen aktivitet än'}</small></div>
@@ -18668,7 +18671,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.558';
+const APP_VERSION = 'Beta 0.559';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
