@@ -15981,7 +15981,9 @@ function gpDown(e) {
   else if (t && (t.dataset.k === 'w1' || t.dataset.k === 'w2')) { const s = gpFind(t.dataset.id); gpDrag = { k: 'wend', s, end: t.dataset.k, p, moved: false, pushed: false }; }
   else if (t && t.dataset.k === 'h') { const s = gpFind(t.dataset.id); gpDrag = { k: 'resize', s, p, o: { x: s.x, y: s.y, w: s.w, h: s.h }, moved: false, pushed: false }; }
   else if (t) { const id = t.dataset.id, s = gpFind(id); if (G.sel !== id) { G.sel = id; G.info = false; gpDraw(); } gpDrag = t.dataset.k === 'v' ? { k: 'wall', s, p, o: { x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 }, moved: false, pushed: false } : { k: 'item', s, p, o: { x: s.x, y: s.y }, moved: false, pushed: false, y: t.dataset.k === 'y' }; }
-  else gpDrag = { k: 'pan', p, ox: G.ox, oy: G.oy, moved: false };
+  else { const d = { k: 'pan', p, ox: G.ox, oy: G.oy, moved: false }; gpDrag = d; const MM = G.data.meta;
+    // Håll fast inne i ritningens ruta när en karta ligger under: då flyttas hela ritningen över kartan
+    if (gpMapOn() && p.x >= 0 && p.y >= 0 && p.x <= MM.w && p.y <= MM.h) setTimeout(() => { if (gpDrag === d && !d.moved && gpPtrs.size === 1 && d.k === 'pan') { const A = gpMapAnchor(); d.k = 'rectmv'; d.mo = { x: A[0], y: A[1], ox: G.ox, oy: G.oy }; try { navigator.vibrate && navigator.vibrate(20); } catch (x) { } toast('Dra för att flytta rummet'); } }, 350); }
 }
 function gpMove(e) {
   const G = GP(); if (!gpPtrs.has(e.pointerId)) return; const p = gpWorld(e); gpPtrs.set(e.pointerId, p);
@@ -15993,6 +15995,7 @@ function gpMove(e) {
   if (d.k === 'tool') { if (G.prev && G.prev.pts) { const q = gpClampPt(p), l = G.prev.pts[G.prev.pts.length - 1]; if (Math.hypot(q.x - l.x, q.y - l.y) > 5 / G.z) G.prev.pts.push(q); } else if (G.prev) { G.prev.b = gpSnapPt(p.x, p.y); if (G.prev.k !== 'rum') { const a = G.prev.a, b = G.prev.b, ang = Math.atan2(b.y - a.y, b.x - a.x), sn = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4); if (Math.abs(ang - sn) < 0.12) { const L = Math.hypot(b.x - a.x, b.y - a.y), st = gpMode() === 'tradgard' ? 0.5 : 0.25, L2 = Math.round(L / st) * st; G.prev.b = { x: Math.round((a.x + Math.cos(sn) * L2) * 1000) / 1000, y: Math.round((a.y + Math.sin(sn) * L2) * 1000) / 1000 }; } } } gpDrawSoon(); return; }
   if (!d.pushed) { gpPush(); d.pushed = true; }
   const wx = dx / G.z, wy = dy / G.z;
+  if (d.k === 'rectmv') { const Mm = G.data.meta.map; Mm.ox = Math.round((d.mo.x - wx) * 100) / 100; Mm.oy = Math.round((d.mo.y - wy) * 100) / 100; G.ox = d.mo.ox + dx; G.oy = d.mo.oy + dy; gpDrawSoon(); return; }
   if (d.k === 'mapmv') { const Mm = G.data.meta.map; Mm.ox = Math.round((d.o.x + wx) * 100) / 100; Mm.oy = Math.round((d.o.y + wy) * 100) / 100; gpDrawSoon(); return; }
   if (d.k === 'item') { const sn = d.y ? 4 : Math.round(1 / gpSnapStep()), MM = G.data.meta; d.s.x = Math.max(0, Math.min(MM.w, Math.round((d.o.x + wx) * sn) / sn)); d.s.y = Math.max(0, Math.min(MM.h, Math.round((d.o.y + wy) * sn) / sn)); if (d.s.typ === 'dorr' || d.s.typ === 'fonster') gpSnapOpen(d.s); }
   else if (d.k === 'wall') { const st = gpMode() === 'tradgard' ? 0.5 : 0.25, ddx = Math.round(wx / st) * st, ddy = Math.round(wy / st) * st; d.s.x1 = d.o.x1 + ddx; d.s.y1 = d.o.y1 + ddy; d.s.x2 = d.o.x2 + ddx; d.s.y2 = d.o.y2 + ddy; }
@@ -18851,7 +18854,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.575';
+const APP_VERSION = 'Beta 0.576';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
