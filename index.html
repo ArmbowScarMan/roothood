@@ -2780,7 +2780,7 @@ const demoApi = {
   _fr() { const f = store.get('friends', null); if (f) return f; return { 'u-lena': { st: 'pending_in', at: new Date(Date.now() - 36e5).toISOString() } }; },
   async userCard(id) { const u = this._people().find(x => x.id === id || x.id === 'u-' + String(id).toLowerCase()); if (!u) return null; const f = (this._fr()[u.id] || {}).st || 'none', fr = f === 'friends', vis = (store.get('profile', {}).vis) || {};
     return Object.assign({ following: 4, friends: 3 }, u, { followers: u.followers + (store.get('follows', []).includes(id) ? 1 : 0), friend_status: f, friend_req: u.id, pets: fr ? (u.pets || []) : null, hidden: fr ? [] : ['pets'] }); },
-  async friendReq(id, msg) { const f = this._fr(); f[id] = { st: 'pending_out', at: new Date().toISOString(), msg: msg || '' }; store.set('friends', f); },
+  async friendReq(id, msg) { if (S.user && String(S.user.id) === String(id)) throw new Error('SELF_FRIEND'); const f = this._fr(); f[id] = { st: 'pending_out', at: new Date().toISOString(), msg: msg || '' }; store.set('friends', f); },
   async friendAnswer(reqId, accept) { const f = this._fr(); if (accept) f[reqId] = { st: 'friends', at: new Date().toISOString() }; else delete f[reqId]; store.set('friends', f); },
   async friendRemove(id) { const f = this._fr(); delete f[id]; store.set('friends', f); },
   async myFriends() { const f = this._fr(); return this._people().filter(u => (f[u.id] || {}).st === 'friends').map(u => ({ id: u.id, display_name: u.display_name, city: u.city, avatar_url: u.avatar_url || null })); },
@@ -3035,7 +3035,7 @@ const sbApi = {
   async answerExpert(id, text) { const { error } = await sb.from('expert_questions').update({ answer: text, answered_by: S.user.id, answered_at: new Date().toISOString() }).eq('id', id); if (error) throw error; },
   async findUsers(q) { const { data, error } = await sb.rpc('find_users', { q: q || '' }); if (error) throw /find_users/.test(error.message || '') ? new Error('USERS_NOT_READY') : error; return data || []; },
   async userCard(id) { const { data, error } = await sb.rpc('user_card', { p_id: id }); if (error) throw /user_card/.test(error.message || '') ? new Error('USERS_NOT_READY') : error; return (data && data[0]) || null; },
-  async friendReq(id, msg) { const row = { to_user: id }; if (msg) row.message = msg; let { error } = await sb.from('friend_requests').insert(row); if (error && msg && /message/.test(error.message || '')) { error = (await sb.from('friend_requests').insert({ to_user: id })).error; } if (error && !/duplicate|unique/.test(error.message || '')) throw /friend_requests/.test(error.message || '') ? new Error('FRIENDS_NOT_READY') : error; },
+  async friendReq(id, msg) { if (S.user && String(S.user.id) === String(id)) throw new Error('SELF_FRIEND'); const row = { to_user: id }; if (msg) row.message = msg; let { error } = await sb.from('friend_requests').insert(row); if (error && msg && /message/.test(error.message || '')) { error = (await sb.from('friend_requests').insert({ to_user: id })).error; } if (error && !/duplicate|unique/.test(error.message || '')) throw /friend_requests/.test(error.message || '') ? new Error('FRIENDS_NOT_READY') : error; },
   async friendAnswer(reqId, accept) { const r = accept ? await sb.from('friend_requests').update({ status: 'accepted', responded_at: new Date().toISOString() }).eq('id', reqId) : await sb.from('friend_requests').delete().eq('id', reqId); if (r.error) throw r.error; },
   async friendRemove(id) { const me = S.user.id, { error } = await sb.from('friend_requests').delete().or(`and(from_user.eq.${me},to_user.eq.${id}),and(from_user.eq.${id},to_user.eq.${me})`); if (error) throw error; },
   async myFriends() { let r = await sb.rpc('my_friends_list'); if (r.error) r = await sb.rpc('my_friends'); return r.error ? [] : (r.data || []); },
@@ -11317,12 +11317,12 @@ function growersV() {
   if (G === undefined) return `<p class="mut" style="margin:16px 18px">Hämtar odlare...</p>${share}`;
   const cards = G.map(g => `<div class="card" style="padding:12px;margin-bottom:10px">
     <div style="display:flex;align-items:center;gap:10px"><div class="grow"><b>${esc(g.name)}</b><small class="mut" style="display:block">${g.city ? esc(g.city) + ' · ' : ''}${g.plant_count} växter</small></div>
-    <button class="btn sm" onclick="openUser('${g.user_id}')">Visa profil</button>${g.is_friend ? '' : `<button class="btn sm" onclick="growerAdd('${g.user_id}')">Lägg till vän</button>`}</div>
+    <button class="btn sm" onclick="openUser('${g.user_id}')">Visa profil</button>${g.is_friend || (S.user && String(S.user.id) === String(g.user_id)) ? '' : `<button class="btn sm" onclick="growerAdd('${g.user_id}')">Lägg till vän</button>`}</div>
     <div style="display:flex;gap:6px;margin-top:8px;overflow-x:auto">${(g.photos || []).map(u => `<img src="${esc(u)}" alt="" loading="lazy" style="width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none">`).join('')}</div></div>`).join('');
   return `${share}<div class="pad" style="margin-top:12px">${cards || '<p class="mut">Ingen har delat sina växtbilder än. Bli först!</p>'}</div>`;
 }
 async function shareMyPlants() { try { S.prof.vis = Object.assign({}, S.prof.vis || {}, { plants: 'all' }); S.prof.share_photos = true; await api.saveVis(S.prof.vis, true); toast('Dina växter visas nu för andra'); } catch (e) { toast(FR_ERR(e)); } loadGrowers(); }
-async function growerAdd(id) { try { await api.friendReq(id); toast('Vänförfrågan skickad'); pushAskValue('friend'); const g = (S.growers || []).find(x => x.user_id === id); if (g) g.is_friend = true; } catch (e) { toast(errMsg(e)); } keepMain(); }
+async function growerAdd(id) { try { if (S.user && String(S.user.id) === String(id)) { toast(FR_ERR(new Error('SELF_FRIEND'))); return; } await api.friendReq(id); toast('Vänförfrågan skickad'); pushAskValue('friend'); const g = (S.growers || []).find(x => x.user_id === id); if (g) g.is_friend = true; } catch (e) { toast(errMsg(e)); } keepMain(); }
 // ===== Hitta andra användare =====
 let peopleT = null;
 async function loadPeople() {
@@ -11390,6 +11390,7 @@ function sameZone(u) { const mine = myZones(); return mine.length > 0 && userZon
 function personFriendSt(u) { return u.friend_status || ((S.friends || []).some(f => String(f.id) === String(u.id)) ? 'friends' : 'none'); }
 function personBtns(u) {
   const st = personFriendSt(u), id = jsArg(u.id);
+  if (S.user && String(S.user.id) === String(u.id)) return `<button class="btn sm line" onclick="openUser(${id})">Profil</button>`;
   if (st === 'friends') return '<span class="tag lime">Vän</span>';
   if (st === 'pending_out') return '<span class="tag">Förfrågan skickad</span>';
   if (st === 'pending_in') return `<button class="btn sm" onclick="openUser(${id})">Svara</button>`;
@@ -11412,8 +11413,8 @@ function peopleV() {
   ${!q && !mz.length ? '<p class="mut" style="margin:0 18px">Välj din odlingszon i Såkalendern, så visas växtvänner med samma klimat.</p>' : ''}
   <div style="height:24px"></div>`;
 }
-const FR_ERR = e => e.message === 'FRIENDS_NOT_READY' ? 'Vänner går inte att använda just nu.' : /BLOCKED/.test(e.message || '') ? 'Du kan inte skicka vänförfrågan till den här personen.' : errMsg(e);
-function friendAsk(id) { if (needLogin()) return; S.frTo = id; S.frMsg = ''; openModal('frask'); }
+const FR_ERR = e => e.message === 'SELF_FRIEND' ? 'Du kan inte lägga till dig själv som vän.' : e.message === 'FRIENDS_NOT_READY' ? 'Vänner går inte att använda just nu.' : /BLOCKED/.test(e.message || '') ? 'Du kan inte skicka vänförfrågan till den här personen.' : errMsg(e);
+function friendAsk(id) { if (needLogin()) return; if (S.user && String(S.user.id) === String(id)) { toast(FR_ERR(new Error('SELF_FRIEND'))); return; } S.frTo = id; S.frMsg = ''; openModal('frask'); }
 function friendAskV() {
   const u = (S.ucard && S.ucard.id === S.frTo ? S.ucard.display_name : '') || 'personen';
   return `<div class="mh"><h2>Bli vän med ${esc(u)}</h2><button class="close" onclick="closeModal()" aria-label="Stäng">×</button></div>
@@ -11438,7 +11439,7 @@ async function friendRemove(id) {
 }
 function frBtns(c) {
   const st = c.friend_status || 'none', id = esc(c.id);
-  return st === 'friends' ? ''
+  return st === 'friends' || st === 'self' || (S.user && String(S.user.id) === String(c.id)) ? ''
     : st === 'pending_out' ? `<button class="btn sm line" onclick="friendRemove('${id}')">${S.del === 'fr' + c.id ? 'Bekräfta: ta tillbaka' : 'Förfrågan skickad'}</button>`
     : st === 'pending_in' ? `<button class="btn sm" onclick="friendAnswer(${jsArg(String(c.friend_req))},'${id}',true)">Acceptera vän</button><button class="btn sm line" onclick="friendAnswer(${jsArg(String(c.friend_req))},'${id}',false)">Neka</button>`
     : `<button class="btn sm cop" onclick="friendAsk('${id}')">+ Lägg till vän</button>`;
@@ -12271,11 +12272,11 @@ function actText(a) { const n = esc(a.name || 'Någon'), w = esc(a.what || '');
   return { plant: `${n} la till ${w || 'en växt'}`, pet: `${n} la till ${PET_A[a.what] || 'ett djur'}`, question: `${n} ställde en fråga: ${w}`, thread: `${n} startade en tråd: ${w}`, listing: `${n} la upp en annons: ${w}`, mystery: `${n} undrar vad det är för växt`, friends: `${n} och ${w} blev vänner`, sow: `${n} sådde ${w}`, harvest: `${n} skördade ${w}` }[a.kind] || n; }
 function actAgo(t) { const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 1 ? 'nyss' : m < 60 ? m + ' min' : Math.round(m / 60) + ' tim'; }
 async function loadSocial(force) { if (!S.user || DEMO || !sb) return; if (!force && Date.now() - actLoaded < 3e5) return; actLoaded = Date.now();
-  try { const [a, f, fr] = await Promise.all([api.activity(), api.friendSugg(), S.friends ? Promise.resolve(S.friends) : api.myFriends()]); S.friends = fr || []; S.act = a || []; const off = store.get('fsNo', []); S.fsug = (f || []).filter(x => !off.includes(x.user_id)); actI = 0; if (S.tab === 'home' && !S.tool && !S.sel) keepMain(); } catch (e) { console.warn('social', e); } }
+  try { const [a, f, fr] = await Promise.all([api.activity(), api.friendSugg(), S.friends ? Promise.resolve(S.friends) : api.myFriends()]); S.friends = fr || []; S.act = a || []; const off = store.get('fsNo', []); S.fsug = (f || []).filter(x => !off.includes(x.user_id) && !(S.user && String(S.user.id) === String(x.user_id))); actI = 0; if (S.tab === 'home' && !S.tool && !S.sel) keepMain(); } catch (e) { console.warn('social', e); } }
 function actTick() { clearInterval(actT); const L = S.act || []; if (L.length < 2) return; actT = setInterval(() => { const el = $('#actt'); if (!el) return clearInterval(actT); actI = (actI + 1) % L.length; el.classList.remove('in'); void el.offsetWidth; el.innerHTML = actRow(L[actI]); el.classList.add('in'); }, 4500); }
 function actRow(a) { return `<span class="acttx">${actText(a)}</span><small>${actAgo(a.at)}</small>`; }
 function actOpen() { const a = (S.act || [])[actI]; if (!a) return; if (a.post_id && a.kind !== 'thread') return openUserPost(a.post_id, a.kind === 'listing' ? 'listing' : a.kind === 'mystery' ? 'mystery' : 'question'); openUser(a.user_id); }
-async function fsAdd(id) { try { await api.friendReq(id); toast('Vänförfrågan skickad'); pushAskValue('friend'); } catch (e) { toast(errMsg(e)); } S.fsug = (S.fsug || []).filter(x => x.user_id !== id); keepMain(); }
+async function fsAdd(id) { try { if (S.user && String(S.user.id) === String(id)) { toast(FR_ERR(new Error('SELF_FRIEND'))); return; } await api.friendReq(id); toast('Vänförfrågan skickad'); pushAskValue('friend'); } catch (e) { toast(errMsg(e)); } S.fsug = (S.fsug || []).filter(x => x.user_id !== id); keepMain(); }
 function fsNo(id) { const L = store.get('fsNo', []); L.push(id); store.set('fsNo', L.slice(-200)); S.fsug = (S.fsug || []).filter(x => x.user_id !== id); keepMain(); }
 // Kom igång: tre steg för nya och tomma konton. Rutan försvinner när allt är gjort eller när man stänger den.
 function startListV() {
@@ -18998,7 +18999,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.585';
+const APP_VERSION = 'Beta 0.586';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
