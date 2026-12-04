@@ -2591,6 +2591,7 @@ body.talon{overflow:hidden}
 @media (max-width:400px){.gpbar2{gap:5px}.gpbar2 .gpf{padding:0 5px;font-size:12.5px}.gpbar2 .gpf input{width:36px;font-size:14px}.gpbar2 select.gpf{max-width:118px;text-overflow:ellipsis}.gpbar2 .gpseg button{padding:0 7px}}
 .nhits{margin:-4px 0 14px;background:var(--surf);border-radius:14px;padding:10px 12px;box-shadow:var(--sh)}.nhits>b{display:block;font-size:13px;margin-bottom:4px}.nhr{display:flex;align-items:center;gap:10px;padding:6px 0}.nhr .grow{min-width:0}.nhr small{display:block;color:var(--mut);font-size:12.5px}
 .sortsug{margin:8px 0 0}
+.hbk{position:relative;-webkit-touch-callout:none}.hbk.hbdrag{z-index:50;opacity:.93;box-shadow:0 10px 30px rgba(0,0,0,.35);border-radius:18px;touch-action:none;-webkit-user-select:none;user-select:none}.hbk.hbb::before,.hbk.hba::after{content:'';position:absolute;left:12px;right:12px;height:4px;border-radius:2px;background:var(--pri);z-index:49}.hbk.hbb::before{top:-2px}.hbk.hba::after{bottom:-2px}
 </style>  <script src="shelf-img.js"></script>
   <script src="demo-plants.js"></script>
   <script src="news.js"></script>
@@ -11973,15 +11974,15 @@ function homeBlocks(intro) {
     if (simpleOn() && !['todo', 'alerts', 'weather', 'mine'].includes(x.k)) return;
     // Städad (109): ingen separat verktygslista längre ner, alla verktyg finns under Alla
     if (HB_M[x.k][3] === 'tool') { if (!qfav.includes(x.k) && !stadUI()) tiles.push(toolTile(x.k, sz)); return; }
-    flush();
-    if (x.k === 'todo') out.push(todoV());
-    else if (x.k === 'alerts') out.push(homeAlerts(sz));
-    else if (x.k === 'weather') out.push(weatherV(sz));
-    else if (x.k === 'home3d') out.push(home3dV(sz));
-    else if (x.k === 'mine') out.push(S.user && S.mine.length ? mineStrip(sz) : intro);
-    else if (x.k === 'local') out.push(localV(sz));
-    else if (x.k === 'season') out.push(seasonCard(sz));
-    else if (x.k === 'quick') out.push(quickV());
+    flush(); const W = h => h ? `<div class="hbk" data-hk="${x.k}">${h}</div>` : '';
+    if (x.k === 'todo') out.push(W(todoV()));
+    else if (x.k === 'alerts') out.push(W(homeAlerts(sz)));
+    else if (x.k === 'weather') out.push(W(weatherV(sz)));
+    else if (x.k === 'home3d') out.push(W(home3dV(sz)));
+    else if (x.k === 'mine') out.push(S.user && S.mine.length ? W(mineStrip(sz)) : intro);
+    else if (x.k === 'local') out.push(W(localV(sz)));
+    else if (x.k === 'season') out.push(W(seasonCard(sz)));
+    else if (x.k === 'quick') out.push(W(quickV()));
   });
   flush();
   if (simpleOn()) out.push(simpleTilesV());
@@ -12325,6 +12326,24 @@ function welcomeV() { return `<div class="welc"><div class="wh"><b>Välkommen ti
   <button class="btn sm" style="margin-top:6px" onclick="store.set('welcomeDone',true);render()">Jag fattar!</button></div>`; }
 let layoutSaveT = null;
 function saveLayout() { store.set('homeLayout', S.layout); clearTimeout(layoutSaveT); if (S.user && !S.homeErr && S.homeLoaded) layoutSaveT = setTimeout(() => api.saveHome(S.home || []).catch(() => {}), 700); }
+// Håll fast på ett block på Start och dra för att flytta det
+const HBD = { t: null, d: null, skip: false };
+function hbEnd(cancel) { clearTimeout(HBD.t); const d = HBD.d; HBD.t = null; HBD.d = null; if (!d) return; clearInterval(d.as); d.el.classList.remove('hbdrag'); d.el.style.transform = ''; document.querySelectorAll('.hbk.hbb,.hbk.hba').forEach(e => e.classList.remove('hbb', 'hba'));
+  if (cancel || !d.to || d.to === d.k) { return; } HBD.skip = true; setTimeout(() => HBD.skip = false, 400);
+  homeLayout(); const L = S.layout, i = L.findIndex(x => x.k === d.k); if (i < 0) return; const it = L.splice(i, 1)[0], j = L.findIndex(x => x.k === d.to); if (j < 0) { L.splice(i, 0, it); return; } L.splice(d.after ? j + 1 : j, 0, it); S.hcFlash = d.k; saveLayout(); render(); toast('Flyttad. Du kan ändra igen med knappen Anpassa startsidan.'); }
+function hbMark(d) { const els = [...document.querySelectorAll('.hbk')].filter(e => e !== d.el); let to = null, after = false; document.querySelectorAll('.hbk.hbb,.hbk.hba').forEach(e => e.classList.remove('hbb', 'hba')); const y = d.cy;
+  for (const e of els) { const r = e.getBoundingClientRect(); if (y >= r.top && y <= r.bottom) { to = e.dataset.hk; after = y > (r.top + r.bottom) / 2; e.classList.add(after ? 'hba' : 'hbb'); break; } }
+  d.to = to; d.after = after; }
+document.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; let el = e.target.closest && e.target.closest('.hbk'); if (!el || !S.user || S.tool || S.sel || S.modal || S.tab !== 'home' || HBD.d) return;
+  const x0 = e.clientX, y0 = e.clientY, id = e.pointerId; clearTimeout(HBD.t);
+  HBD.t = setTimeout(() => { HBD.t = null; if (!document.body.contains(el)) el = document.querySelector('.hbk[data-hk="' + el.dataset.hk + '"]'); if (!el) return; HBD.d = { k: el.dataset.hk, el, id, x0, y0, cy: y0, to: null, after: false, as: setInterval(() => { const d = HBD.d; if (!d) return; const h = innerHeight; if (d.cy < 90) scrollBy(0, -12); else if (d.cy > h - 90) scrollBy(0, 12); const m = document.querySelector('#main'); if (m) { if (d.cy < 90) m.scrollTop -= 12; else if (d.cy > h - 90) m.scrollTop += 12; } hbMark(d); d.el.style.transform = `translateY(${d.cy - d.y0}px) scale(1.02)`; }, 40) }; el.classList.add('hbdrag'); try { navigator.vibrate && navigator.vibrate(20); } catch (x) { } }, 450);
+  HBD.mv = ev => { if (ev.pointerId !== id) return; if (HBD.d) { HBD.d.cy = ev.clientY; HBD.d.el.style.transform = `translateY(${ev.clientY - HBD.d.y0}px) scale(1.02)`; hbMark(HBD.d); ev.preventDefault(); } else if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 10) { clearTimeout(HBD.t); HBD.t = null; rm(); } };
+  const up = ev => { if (ev.pointerId !== id) return; const had = !!HBD.d; hbEnd(ev.type === 'pointercancel'); rm(); };
+  const rm = () => { document.removeEventListener('pointermove', HBD.mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); };
+  document.addEventListener('pointermove', HBD.mv, { passive: false }); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); });
+document.addEventListener('touchmove', e => { if (HBD.d && e.cancelable) e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', e => { if (HBD.d || HBD.t || (e.target.closest && e.target.closest('.hbk') && e.pointerType !== 'mouse')) e.preventDefault(); });
+document.addEventListener('click', e => { if (HBD.skip) { e.stopPropagation(); e.preventDefault(); } }, true);
 function openHomeCfg() { homeLayout(); openModal('homecfg'); }
 function hcMove(i, d) { const L = S.layout, j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; S.hcFlash = L[j].k; saveLayout(); keepScroll(); }
 function hcSet(i, k, v) { S.layout[i][k] = v; saveLayout(); keepScroll(); }
@@ -12344,7 +12363,7 @@ function homeCfgV() {
     const items = ks.map(by).filter(Boolean), n = items.filter(q => fv.includes(q[0])).length, open = S.hcGrp === g;
     return `<div class="hcg ${open ? 'open' : ''}"><button class="hcgh" onclick="hcToggleGrp(${jsArg(g)})" aria-expanded="${open}"><span>${g}</span>${n ? `<em>${n}</em>` : ''}<i>${open ? '▴' : '▾'}</i></button>${open ? `<div class="hcgl">${items.map(q => { const [icn, lbl] = QPH[q[0]] || ['ph-star', q[1]], on = fv.includes(q[0]); return `<button class="hcit ${on ? 'on' : ''}" onclick="togFav('${q[0]}')" aria-pressed="${on}"><span class="xic">${ic(icn, 'currentColor', 18)}</span><b>${lbl}</b><i>${on ? '★' : '☆'}</i></button>`; }).join('')}</div>` : ''}</div>`; }).join('');
   return `<div class="mh"><h2>Anpassa startskärmen</h2><button class="close" onclick="closeModal()" aria-label="Stäng">×</button></div>
-  <p class="mut" style="margin:0 0 10px;font-size:13.5px">Flytta med pilarna och stäng av det du inte vill se. Tryck på ett namn för att ändra storlek. Du ser ändringen direkt bakom.</p>
+  <p class="mut" style="margin:0 0 10px;font-size:13.5px">Flytta med pilarna, eller håll fast på ett block på Start och dra. Stäng av det du inte vill se. Tryck på ett namn för att ändra storlek. Du ser ändringen direkt bakom.</p>
   <div class="hclist">${rows}</div>
   <h3 style="margin:18px 0 4px;font-size:16px">Genvägar på Hem <span class="mut" style="font-weight:600;font-size:13px">${fv.length} av 7</span></h3>
   ${chips ? `<div class="hcchips">${chips}</div>` : '<p class="mut" style="margin:0 0 8px;font-size:13px">Inga genvägar valda än.</p>'}
@@ -18854,7 +18873,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.576';
+const APP_VERSION = 'Beta 0.577';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];

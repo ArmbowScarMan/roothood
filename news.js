@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.577', '4 dec', ['Sortera Start som du vill: håll fast på ett block, till exempel vädret eller dina växter, och dra det dit du vill ha det. Du kan fortfarande flytta med pilarna under Anpassa startsidan.']],
   ['Beta 0.576', '4 dec', ['Moderering: När en karta ligger under ritningen kan du hålla fast inne i rutan en stund och dra, så flyttas rummet över kartan.']],
   ['Beta 0.575', '4 dec', ['Moderering: När du ritar nytt i Rita & planera finns nu knappen Min position. Du får förslag på de närmaste adresserna och väljer en.']],
   ['Beta 0.574', '4 dec', ['Moderering: När du ritar nytt i Rita & planera får du först söka din adress och välja Karta eller Satellit. Ritningen skapas med kartan under. Du kan byta mellan Karta och Satellit när som helst, även i 3D. Går att hoppa över.']],
