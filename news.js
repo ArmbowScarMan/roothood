@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.580', '4 dec', ['Växtdoktorn: tecknet för vita löss heter nu Vita löss eller vit ludd (ullöss), så det är lättare att känna igen. Du kan också skriva mealybug eller vit lus i Snabbfrågan.']],
   ['Beta 0.579', '4 dec', ['Moderering: Rutan i Rita & planera har handtag. Dra i hörnet nere till höger för att ändra storleken, och kvadratmeter visas i hörnet. Med karta under finns en vridknapp ovanför rutan som vrider kartan runt rutans mitt. Vridningen med två fingrar är borttagen eftersom den krockade med zoomning.']],
   ['Beta 0.578', '4 dec', ['Moderering: När en karta ligger under ritningen kan du vrida den med två fingrar, mjukt och exakt, så att husets väggar passar mot ritningen. Kompassen vrider nu i steg om 1 grad i stället för 5.']],
   ['Beta 0.577', '4 dec', ['Sortera Start som du vill: håll fast på ett block, till exempel vädret eller dina växter, och dra det dit du vill ha det. Du kan fortfarande flytta med pilarna under Anpassa startsidan.']],
