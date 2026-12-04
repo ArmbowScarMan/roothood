@@ -75,6 +75,7 @@ h3{font-size:16px;font-weight:700}
 .search{position:relative;flex:1}
 .search svg{position:absolute;left:16px;top:14px;color:var(--mut)}
 input,textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+input[type="checkbox"],input[type="radio"]{width:auto;padding:0;flex:none;accent-color:var(--pri)}
 .search input{padding:13px 16px 13px 46px;border:0;border-radius:999px;box-shadow:var(--sh)}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 
@@ -8499,8 +8500,8 @@ function jEntries(m, list) { const d = m.details || {}, out = list.map(e => ({ t
 function jRow(m, x) { if (x.t === 'h') return `<div class="dent"><span class="dic" style="color:var(--pri2)">${ic('ph-ruler', 'currentColor', 18)}</span><div class="grow"><b>Höjd ${x.v} cm</b><small>${whenTxt(x.d)}</small></div></div>`;
   if (x.t === 'leaf') return `<div class="dent"><span class="dic" style="color:var(--pri2)">${ic('ph-leaf', 'currentColor', 18)}</span><div class="grow"><b>Största bladet ${x.v} cm</b><small>${whenTxt(x.d)}</small></div></div>`;
   if (x.t === 'since') return `<div class="dent"><span class="dic" style="color:var(--acc)">${ic('ph-house', 'currentColor', 18)}</span><div class="grow"><b>Flyttade hem</b><small>${whenTxt(x.d)}</small>${x.v ? `<p>${esc(x.v)}</p>` : ''}</div></div>`;
-  const e = x.e, k = LOGK[e.kind] || LOGK.note, [tg, txt] = jParse(e.note);
-  return `<div class="dent"><span class="dic" style="color:${k[2]}">${tg ? `<span style="font-size:17px">${JTAG[tg].split(' ')[0]}</span>` : ic(k[1], 'currentColor', 18)}</span><div class="grow"><b>${tg ? esc(JTAG[tg].split(' ').slice(1).join(' ')) : k[0]}</b><small>${whenTxt(e.done_on)}</small>${txt ? `<p>${esc(txt)}</p>` : ''}</div><button class="x ${S.del === 'log' + e.id ? 'danger' : ''}" onclick="delLog(${m.id},${e.id})" aria-label="Ta bort">${S.del === 'log' + e.id ? 'Ta bort?' : '×'}</button></div>`; }
+  const e = x.e, k = LOGK[e.kind] || LOGK.note, [tg, txt0] = jParse(e.note), fm = String(txt0).match(/\s*«foto:([^»]+)»/), txt = fm ? txt0.replace(fm[0], '') : txt0;
+  return `<div class="dent"><span class="dic" style="color:${k[2]}">${tg ? `<span style="font-size:17px">${JTAG[tg].split(' ')[0]}</span>` : ic(k[1], 'currentColor', 18)}</span><div class="grow"><b>${tg ? esc(JTAG[tg].split(' ').slice(1).join(' ')) : k[0]}</b><small>${whenTxt(e.done_on)}</small>${txt ? `<p>${esc(txt)}</p>` : ''}${fm ? `<a href="${esc(fm[1])}" target="_blank" rel="noopener"><img src="${esc(fm[1])}" alt="Foto på skadan" loading="lazy" style="display:block;margin-top:8px;max-width:100%;max-height:200px;border-radius:12px"></a>` : ''}</div><button class="x ${S.del === 'log' + e.id ? 'danger' : ''}" onclick="delLog(${m.id},${e.id})" aria-label="Ta bort">${S.del === 'log' + e.id ? 'Ta bort?' : '×'}</button></div>`; }
 function diaryV(m, inModal) {
   const L = S.log[m.id];
   if (L === undefined) { S.log[m.id] = 'loading'; setTimeout(() => loadLog(m.id)); }
@@ -14311,7 +14312,9 @@ async function docLog(id) {
     const d7 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
     txt += ' Upprepa behandling om 7 dagar (' + d7 + ').';
   }
-  try { await api.addLog(m.id, 'note', today(), txt); delete S.log[m.id]; toast((c.t === 'Skadedjur' || c.sp) ? 'Sparat i journalen – kom ihåg ny behandling om 7 dagar!' : 'Sparat i Växtjournalen för ' + m.name); } catch (e) { toast(errMsg(e)); } }
+  try {
+    if (S.docPh) { const url = await api.uploadOwn(S.docPh); txt += ' «foto:' + url + '»'; }
+    await api.addLog(m.id, 'note', today(), txt); delete S.log[m.id]; toast((c.t === 'Skadedjur' || c.sp) ? 'Sparat i journalen – kom ihåg ny behandling om 7 dagar!' : 'Sparat i Växtjournalen för ' + m.name); } catch (e) { toast(errMsg(e)); } }
 // ===== Felsökningsträd i Växtdoktorn (punkt 16) =====
 // Varje steg har frågan och alternativen. Lövnoderna har en orsak och vad man gör. Växtens egen luftfuktighet och ljusbehov kopplas in.
 const DTREE = {
@@ -14368,9 +14371,9 @@ function docV() {
         ${c.sp ? '<div class="pdhint warn" style="margin-bottom:10px"><span class="ck">⚠️</span><span><b>Karantän!</b> Ställ växten för sig själv tills den är frisk så smittar den inte dina andra växter.</span></div>' : ''}
         <p>${c.d}</p>${r.why.length ? `<p class="dwhy">${r.why.map(esc).join(' · ')}</p>` : ''}
         <h4>Så ser du det</h4><p>${c.c}</p>
-        <h4>Gör så här</h4><div style="display:flex;flex-direction:column;gap:8px;margin:6px 0 12px">${c.a.map((x, idx) => { const dk = c.id + '_' + idx, chk = !!done[dk]; return `<label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;${chk ? 'opacity:.55;text-decoration:line-through' : ''}"><input type="checkbox" ${chk ? 'checked' : ''} style="margin-top:3px" onchange="S.docDone={...(S.docDone||{}),['${dk}']:this.checked};render()"><span>${x}</span></label>`; }).join('')}</div>
+        <h4>Gör så här</h4><div style="display:flex;flex-direction:column;gap:8px;margin:6px 0 12px">${c.a.map((x, idx) => { const dk = c.id + '_' + idx, chk = !!done[dk]; return `<label style="display:flex;align-items:flex-start;gap:10px;text-align:left;cursor:pointer;${chk ? 'opacity:.55;text-decoration:line-through' : ''}"><input type="checkbox" ${chk ? 'checked' : ''} style="width:20px;height:20px;margin:2px 0 0;flex:none" onchange="S.docDone={...(S.docDone||{}),['${dk}']:this.checked};render()"><span>${x}</span></label>`; }).join('')}</div>
         <h4>Förebygg</h4><p>${c.p}</p>
-        ${S.docMine ? `<button class="btn sm line" style="margin-top:10px" onclick="docLog('${c.id}')">Spara i Växtjournalen</button>` : ''}</div>` : ''}</div>`; }).join('')}</div>
+        ${S.docMine ? `${S.docPh ? `<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><img src="${esc(S.docPhUrl)}" alt="Foto på skadan" style="width:56px;height:56px;object-fit:cover;border-radius:12px"><span class="mut grow" style="font-size:13px">Fotot sparas med i journalen</span><button class="btn sm line" onclick="S.docPh=null;S.docPhUrl=null;render()">Ta bort</button></div>` : `<label onclick="photoPick(event,this)" class="btn sm line" style="margin-top:10px;cursor:pointer;display:inline-flex;gap:6px;align-items:center">${ic(CAM, 'currentColor', 16)} Lägg till foto på skadan<input type="file" accept="image/*" class="sr" onchange="docPhoto(this)"></label>`}<br><button class="btn sm line" style="margin-top:10px" onclick="docLog('${c.id}')">Spara i Växtjournalen</button>` : ''}</div>` : ''}</div>`; }).join('')}</div>
   <div class="sec"><h2>Osäker? Fråga andra</h2></div>
   <div class="pad"><div class="setcard">${S.docPh ? `<img class="lbig" src="${esc(S.docPhUrl)}" alt="Foto på skadan"><button class="btn sm line" onclick="S.docPh=null;render()">Byt foto</button>` : `<label onclick="photoPick(event,this)" class="shot small"><span class="tic">${ic(CAM, 'currentColor', 24)}</span><span class="grow"><b>Fota skadan</b><span>Ta en bild nära, gärna på bladets undersida</span></span><input type="file" accept="image/*" class="sr" onchange="docPhoto(this)"></label>`}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" onclick="docAsk()">${ic('ph-graduation-cap', 'currentColor', 16)} Fråga en expert${S.pro ? '' : ' ' + proBadge()}</button></div></div></div>
@@ -15361,7 +15364,7 @@ function gpListModal() {
   }).join('');
   const wishBtn = missing ? `<button class="btn line" style="margin-top:8px;width:100%" onclick="gpAddMissingWish()">${ic('ph-heart', 'currentColor', 18)} Lägg ${missing} saknade i önskelistan</button>` : '';
   return `<h2>Lista</h2>${mbox}${L.length ? `<h3 style="margin:0 0 6px;font-size:15px">Växter</h3>` : ''}${L.length ? `<p class="mut" style="margin-top:0">${tot} växter, ${L.length} sorter</p><div class="gplist">${rows}</div>` : '<p class="mut">Inga växter på ritningen än.</p>'}${wishBtn}${L.length || MT.length ? `<button class="btn" style="margin-top:10px;width:100%" onclick="gpCopy()">${ic('ph-copy', 'currentColor', 18)} Kopiera listan</button>` : ''}
-  <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;cursor:pointer"><input type="checkbox" ${GP().expGrid !== false ? 'checked' : ''} onchange="GP().expGrid=this.checked"> Visa skalenligt rutnät på ritningen</label>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;cursor:pointer"><input type="checkbox" style="width:20px;height:20px;margin:0;flex:none" ${GP().expGrid !== false ? 'checked' : ''} onchange="GP().expGrid=this.checked"> Visa skalenligt rutnät på ritningen</label>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="btn line" style="flex:1" onclick="gpExport('png')">Spara bild</button><button class="btn line" style="flex:1" onclick="gpExport('png',true)">Dela bild</button><button class="btn line" style="flex:1" onclick="gpExport('svg')">SVG</button></div>`;
 }
 async function gpCopy() { try { await navigator.clipboard.writeText(gpListText()); toast('Listan är kopierad'); } catch (e) { toast('Kunde inte kopiera'); } }
@@ -18995,7 +18998,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.584';
+const APP_VERSION = 'Beta 0.585';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
