@@ -14213,10 +14213,27 @@ const CAUSE = [
     a: ['Klipp bort bladet när det är helt gult.', 'Inget mer behövs.'],
     p: 'Inget att göra.' }
 ];
+const DOC_TIE = [
+  { id: 'wet', a: ['rot', 'gnats', 'botrytis'], b: ['thirst', 'dryAir'], q: 'Känn 3 cm ner i jorden – är den blöt eller fuktig?', yTxt: 'Fuktig/blöt jord', nTxt: 'Torr jord' },
+  { id: 'old', a: ['age', 'hunger'], b: ['spider', 'thrips', 'rot', 'leafspot'], q: 'Är det främst de äldsta bladen längst ner som gulnar?', yTxt: 'Äldsta bladen drabbas', nTxt: 'Nya/spridda blad drabbas' },
+  { id: 'web', a: ['spider'], b: ['thrips', 'dryAir'], q: 'Ser du tunna spindelvävstrådar i bladvecken eller prickar som rör sig på ett vitt papper?', yTxt: 'Spindelväv eller prickar syns', nTxt: 'Inga synliga djur/väv' },
+  { id: 'cotton', a: ['mealy'], b: ['scale', 'mildew'], q: 'Ser beläggningen ut som vita, luddiga bomullstussar?', yTxt: 'Vit luddig beläggning', nTxt: 'Hård sköld eller mjölig yta' },
+  { id: 'sun', a: ['sunburn'], b: ['dark', 'cold'], q: 'Står växten i direkt, stark sol?', yTxt: 'Står i direkt sol', nTxt: 'Står inte i direkt sol' }
+];
+function docTieQ(res) {
+  if (!res || res.length < 2) return null;
+  if (res[0].pct - res[1].pct > 15) return null;
+  const top = [res[0].c.id, res[1].c.id], ans = S.docTie || {};
+  return DOC_TIE.find(t => !ans[t.id] && ((t.a.includes(top[0]) && t.b.includes(top[1])) || (t.b.includes(top[0]) && t.a.includes(top[1])))) || null;
+}
 function docScores() {
   const sel = S.docSym || [], m = S.docMine ? S.mine.find(x => x.id === S.docMine) : null, pl = m ? S.plants.find(x => x.id === m.plant_id) : null;
   if (!sel.length) return [];
-  return CAUSE.map(c => { let sc = 0, hit = 0; sel.forEach(k => { if (c.w[k]) { sc += c.w[k]; hit++; } }); if (!hit) return null;
+  const mo = new Date().getMonth() + 1, winter = mo >= 11 || mo <= 2, summer = mo >= 5 && mo <= 8;
+  const wDays = m && m.last_watered ? Math.floor((Date.now() - new Date(m.last_watered).getTime()) / 86400000) : null;
+  const tie = S.docTie || {};
+  return CAUSE.map(c => {
+    let sc = 0, hit = 0; sel.forEach(k => { if (c.w[k]) { sc += c.w[k]; hit++; } }); if (!hit) return null;
     const miss = sel.length - hit;
     let bonus = 0, why = [];
     if (pl && c.id === 'dryAir' && /hög/i.test(pl.humidity || '')) { bonus += 1; why.push(pl.swedish_name + ' vill ha fuktig luft'); }
@@ -14224,17 +14241,32 @@ function docScores() {
     if (m && m.details && m.details.pos && ['dryAir', 'spider'].includes(c.id) && posHints(m).some(h => /element/.test(h[1]))) { bonus += 1; why.push('Står nära ett element'); }
     if (pl && c.id === 'dark' && pl.light_level === 3) { bonus += 1; why.push(pl.swedish_name + ' vill ha mycket ljus'); }
     if (m && c.id === 'thirst' && left(m) === 0) { bonus += 1; why.push('Den behöver vatten enligt appen'); }
-    const M = sc + bonus; return { c, sc: M - miss * 1.5, pct: Math.max(5, Math.min(95, Math.round(100 * M / (M + 3 * miss) * Math.min(1, M / 5)))), why }; }).filter(Boolean).sort((a, b) => b.sc - a.sc).slice(0, 4);
+    if (wDays !== null && wDays <= 2 && c.id === 'rot') { bonus += 1; why.push('Vattnad för ' + (wDays === 0 ? 'idag' : wDays + ' dgr sedan')); }
+    if (winter && ['dark', 'dryAir', 'cold', 'rot'].includes(c.id)) { bonus += 0.8; why.push('Vanligt på vintern i Sverige'); }
+    if (summer && ['spider', 'thirst', 'sunburn'].includes(c.id)) { bonus += 0.8; why.push('Vanligt i sommarvärme'); }
+    DOC_TIE.forEach(t => {
+      const a = tie[t.id]; if (!a) return;
+      if (a === 'y' && t.a.includes(c.id)) { bonus += 2.2; why.push(t.yTxt); }
+      if (a === 'n' && t.b.includes(c.id)) { bonus += 2.2; why.push(t.nTxt); }
+    });
+    const M = sc + bonus; return { c, sc: M - miss * 1.5, pct: Math.max(5, Math.min(95, Math.round(100 * M / (M + 3 * miss) * Math.min(1, M / 5)))), why };
+  }).filter(Boolean).sort((a, b) => b.sc - a.sc).slice(0, 4);
 }
-function openDoc(mid) { if (needPro()) return; stopLight(); S.sel = null; S.modal = null; S.tool = 'doc'; if (mid) S.docMine = mid; S.docOpen = null; render(); $('#main').scrollTop = 0; }
-function docSym(k) { const a = S.docSym = S.docSym || []; S.docSym = a.includes(k) ? a.filter(x => x !== k) : a.concat(k); S.docOpen = null; const y = $('#main').scrollTop; render(); $('#main').scrollTop = y; }
+function openDoc(mid) { if (needPro()) return; stopLight(); S.sel = null; S.modal = null; S.tool = 'doc'; S.docTie = {}; if (mid) S.docMine = mid; S.docOpen = null; render(); $('#main').scrollTop = 0; }
+function docSym(k) { S.docTie = {}; const a = S.docSym = S.docSym || []; S.docSym = a.includes(k) ? a.filter(x => x !== k) : a.concat(k); S.docOpen = null; const y = $('#main').scrollTop; render(); $('#main').scrollTop = y; }
 function docPhoto(inp) { const f = inp.files && inp.files[0]; if (!f) return; S.docPh = f; S.docPhUrl = URL.createObjectURL(f); render(); }
 function docQuestion() { const m = S.docMine ? S.mine.find(x => x.id === S.docMine) : null, syms = (S.docSym || []).map(k => SYM_M[k][1].toLowerCase()); return `Vad är det för fel på ${m ? 'min ' + m.name.toLowerCase() : 'min växt'}? Jag ser: ${syms.join(', ') || '…'}.`; }
 function docAsk() { if (needPro()) return; S.xbody = docQuestion(); S.xcat = 'Skadedjur och sjukdomar'; S.xmode = null; if (S.docPh) { S.xph = S.docPh; S.xphUrl = URL.createObjectURL(S.docPh); } openExperts('any'); }
 
 
-async function docLog(id) { const c = CAUSE.find(x => x.id === id), m = S.mine.find(x => x.id === S.docMine); if (!m) return;
-  try { await api.addLog(m.id, 'note', today(), 'Växtdoktorn: ' + c.n + '. Började behandla: ' + c.a[0].replace(/\.$/, '').toLowerCase() + '.'); delete S.log[m.id]; toast('Sparat i Växtjournalen för ' + m.name); } catch (e) { toast(errMsg(e)); } }
+async function docLog(id) {
+  const c = CAUSE.find(x => x.id === id), m = S.mine.find(x => x.id === S.docMine); if (!m) return;
+  let txt = 'Växtdoktorn: ' + c.n + '. Började behandla: ' + c.a[0].replace(/\.$/, '').toLowerCase() + '.';
+  if (c.t === 'Skadedjur' || c.sp) {
+    const d7 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    txt += ' Upprepa behandling om 7 dagar (' + d7 + ').';
+  }
+  try { await api.addLog(m.id, 'note', today(), txt); delete S.log[m.id]; toast((c.t === 'Skadedjur' || c.sp) ? 'Sparat i journalen – kom ihåg ny behandling om 7 dagar!' : 'Sparat i Växtjournalen för ' + m.name); } catch (e) { toast(errMsg(e)); } }
 // ===== Felsökningsträd i Växtdoktorn (punkt 16) =====
 // Varje steg har frågan och alternativen. Lövnoderna har en orsak och vad man gör. Växtens egen luftfuktighet och ljusbehov kopplas in.
 const DTREE = {
@@ -14272,20 +14304,27 @@ function dtreeGo(k) { S.dpath = (S.dpath && S.dpath.length ? S.dpath : ['start']
 function dtreeBack() { const p = (S.dpath || ['start']).slice(0, -1); S.dpath = p.length ? p : ['start']; render(); }
 function docV() {
   if (S.dmode === 'tree') return dtreeV();
-  const sel = S.docSym || [], res = docScores(), mine = S.mine || [];
+  const sel = S.docSym || [], res = docScores(), mine = S.mine || [], done = S.docDone || {};
+  const mSel = S.docMine ? mine.find(x => x.id === S.docMine) : null;
+  const wDays = mSel && mSel.last_watered ? Math.floor((Date.now() - new Date(mSel.last_watered).getTime()) / 86400000) : null;
+  const wTxt = wDays === null ? '' : wDays <= 0 ? 'idag' : wDays === 1 ? 'igår' : wDays + ' dagar sedan';
   return `${topbar('Växtdoktorn', 'closeTool()')}
-  <div style="padding:8px 18px 0"><button class="btn sm line" onclick="S.dmode='tree';S.dpath=['start'];render()">Felsökningsträd: steg för steg</button></div>
-  ${mine.length ? `<div class="docpick"><label for="docm">Gäller</label><select id="docm" onchange="S.docMine=+this.value||null;render()"><option value="">Ingen särskild växt</option>${mine.map(m => `<option value="${m.id}" ${S.docMine === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></div>` : ''}
-  <div class="sec"><h2>Var syns det?</h2></div><div class="docareas">${SYM.map(([g, list], i) => { const n = list.filter(x => sel.includes(x[0])).length; return `<button class="${S.docArea === i ? 'on' : ''}" aria-expanded="${S.docArea === i}" onclick="S.docArea=S.docArea===${i}?null:${i};keepMain()"><span class="se">${['🍃', '🐛', '🪴'][i] || '•'}</span><b>${g}</b>${n ? `<em>${n}</em>` : ''}</button>`; }).join('')}</div>
+  ${mine.length ? `<div class="docpick"><label for="docm">1. Gäller</label><select id="docm" onchange="S.docMine=+this.value||null;render()"><option value="">Ingen särskild växt</option>${mine.map(m => `<option value="${m.id}" ${S.docMine === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></div>${wTxt ? `<p class="mut" style="margin:4px 18px 0;font-size:12.5px">Senast vattnad: ${wTxt}</p>` : ''}` : ''}
+  <div class="sec"><h2>${mine.length ? '2. Var syns det?' : 'Var syns det?'}</h2></div><div class="docareas">${SYM.map(([g, list], i) => { const n = list.filter(x => sel.includes(x[0])).length; return `<button class="${S.docArea === i ? 'on' : ''}" aria-expanded="${S.docArea === i}" onclick="S.docArea=S.docArea===${i}?null:${i};keepMain()"><span class="se">${['🍃', '🐛', '🪴'][i] || '•'}</span><b>${g}</b>${n ? `<em>${n}</em>` : ''}</button>`; }).join('')}</div>
   ${SYM.filter((x, i) => i === S.docArea).map(([g, list]) => `<div class="symgrid" style="margin-top:10px">${list.map(([k, n, e]) => `<button class="sym ${sel.includes(k) ? 'on' : ''}" aria-pressed="${sel.includes(k)}" onclick="docSym('${k}')"><span class="se">${e}</span><span>${n}</span></button>`).join('')}</div>`).join('')}
   ${S.docArea == null && !sel.length ? '<p class="mut" style="margin:10px 18px 0;font-size:13.5px">Tryck på en del av växten för att se tecknen.</p>' : ''}
+  <div style="padding:8px 18px 0"><button class="link3" style="font-size:13px" onclick="S.dmode='tree';S.dpath=['start'];render()">Osäker? Testa steg-för-steg-guiden →</button></div>
   ${sel.length ? `<button class="docgo" onclick="document.getElementById('docres').scrollIntoView({behavior:'smooth'})">Visa ${res.length} ${res.length === 1 ? 'trolig orsak' : 'troliga orsaker'} ↓</button>` : ''}
-  <div class="sec" id="docres"><h2>${res.length ? 'Troliga orsaker' : 'Resultat'}</h2>${sel.length ? `<button class="link3" onclick="S.docSym=[];render()">Rensa</button>` : ''}</div>
+  ${(() => { const q = docTieQ(res); return q ? `<div class="card" style="border-left:3px solid var(--pri);margin:10px 18px"><div style="font-weight:600;margin-bottom:8px">Snabbkoll för säkrare svar: ${q.q}</div><div style="display:flex;gap:8px"><button class="btn line" style="flex:1" onclick="S.docTie={...(S.docTie||{}),['${q.id}']:'y'};render()">Ja</button><button class="btn line" style="flex:1" onclick="S.docTie={...(S.docTie||{}),['${q.id}']:'n'};render()">Nej</button></div></div>` : ''; })()}
+  <div class="sec" id="docres"><h2>${res.length ? 'Troliga orsaker' : 'Resultat'}</h2>${sel.length ? `<button class="link3" onclick="S.docSym=[];S.docTie={};S.docDone={};render()">Rensa</button>` : ''}</div>
   <div class="pad">${!sel.length ? '<p class="mut" style="margin:0">Välj minst ett tecken ovanför.</p>' : res.map((r, i) => { const c = r.c, open = S.docOpen === c.id || (S.docOpen == null && i === 0);
     return `<div class="dcause ${open ? 'open' : ''}"><button class="dch" onclick="S.docOpen='${open ? '-' : c.id}';render()"><span class="grow"><b>${c.n}</b><span class="dtags"><span class="dtag t-${c.t === 'Skadedjur' ? 'pest' : c.t === 'Skötsel' ? 'care' : c.t === 'Ofarligt' ? 'ok' : 'fung'}">${c.t}</span>${c.sp ? '<span class="dtag spread">Kan smitta</span>' : ''}</span></span><span class="dpct">${r.pct}%<i style="width:${r.pct}%"></i></span></button>
-      ${open ? `<div class="dbody"><p>${c.d}</p>${r.why.length ? `<p class="dwhy">${r.why.map(esc).join(' · ')}</p>` : ''}
-        <h4>Så ser du det</h4><p>${c.c}</p><h4>Gör så här</h4><ol>${c.a.map(x => `<li>${x}</li>`).join('')}</ol><h4>Förebygg</h4><p>${c.p}</p>
-        ${c.sp ? '<div class="pdhint warn"><span class="ck">⚠️</span><span>Ställ växten för sig själv tills den är frisk, så smittar den inte dina andra växter.</span></div>' : ''}
+      ${open ? `<div class="dbody">
+        ${c.sp ? '<div class="pdhint warn" style="margin-bottom:10px"><span class="ck">⚠️</span><span><b>Karantän!</b> Ställ växten för sig själv tills den är frisk så smittar den inte dina andra växter.</span></div>' : ''}
+        <p>${c.d}</p>${r.why.length ? `<p class="dwhy">${r.why.map(esc).join(' · ')}</p>` : ''}
+        <h4>Så ser du det</h4><p>${c.c}</p>
+        <h4>Gör så här</h4><div style="display:flex;flex-direction:column;gap:8px;margin:6px 0 12px">${c.a.map((x, idx) => { const dk = c.id + '_' + idx, chk = !!done[dk]; return `<label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;${chk ? 'opacity:.55;text-decoration:line-through' : ''}"><input type="checkbox" ${chk ? 'checked' : ''} style="margin-top:3px" onchange="S.docDone={...(S.docDone||{}),['${dk}']:this.checked};render()"><span>${x}</span></label>`; }).join('')}</div>
+        <h4>Förebygg</h4><p>${c.p}</p>
         ${S.docMine ? `<button class="btn sm line" style="margin-top:10px" onclick="docLog('${c.id}')">Spara i Växtjournalen</button>` : ''}</div>` : ''}</div>`; }).join('')}</div>
   <div class="sec"><h2>Osäker? Fråga andra</h2></div>
   <div class="pad"><div class="setcard">${S.docPh ? `<img class="lbig" src="${esc(S.docPhUrl)}" alt="Foto på skadan"><button class="btn sm line" onclick="S.docPh=null;render()">Byt foto</button>` : `<label onclick="photoPick(event,this)" class="shot small"><span class="tic">${ic(CAM, 'currentColor', 24)}</span><span class="grow"><b>Fota skadan</b><span>Ta en bild nära, gärna på bladets undersida</span></span><input type="file" accept="image/*" class="sr" onchange="docPhoto(this)"></label>`}
@@ -18883,7 +18922,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.580';
+const APP_VERSION = 'Beta 0.581';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
