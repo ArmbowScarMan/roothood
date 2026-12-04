@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.578', '4 dec', ['Moderering: När en karta ligger under ritningen kan du vrida den med två fingrar, mjukt och exakt, så att husets väggar passar mot ritningen. Kompassen vrider nu i steg om 1 grad i stället för 5.']],
   ['Beta 0.577', '4 dec', ['Sortera Start som du vill: håll fast på ett block, till exempel vädret eller dina växter, och dra det dit du vill ha det. Du kan fortfarande flytta med pilarna under Anpassa startsidan.']],
   ['Beta 0.576', '4 dec', ['Moderering: När en karta ligger under ritningen kan du hålla fast inne i rutan en stund och dra, så flyttas rummet över kartan.']],
   ['Beta 0.575', '4 dec', ['Moderering: När du ritar nytt i Rita & planera finns nu knappen Min position. Du får förslag på de närmaste adresserna och väljer en.']],

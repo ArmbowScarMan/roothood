@@ -15666,7 +15666,7 @@ function gpPlanDel() { const G = GP(), c = gpCurPlan(); if (!c || c.id === gpBas
 function gpZoomBy(f) { const G = GP(), w = $('#gpwrap'); if (!w || G.side) { if (G.side) { GP3.st.dist /= f; gp3Lim(); } return; } const cx = w.clientWidth / 2, cy = w.clientHeight / 2, wx = (cx - G.ox) / G.z, wy = (cy - G.oy) / G.z, nz = Math.max(3, Math.min(400, G.z * f)); G.z = nz; G.ox = cx - wx * nz; G.oy = cy - wy * nz; gpDraw(); }
 const GPN = { st: null };
 function gpNDown(e) { e.stopPropagation(); const el = $('#gpnorth'), r = el.getBoundingClientRect(); GPN.st = { id: e.pointerId, cx: r.left + r.width / 2, cy: r.top + r.height / 2, moved: false, a0: GP().data.meta.northAngle || 0 }; try { el.setPointerCapture(e.pointerId); } catch (x) { } }
-function gpNMove(e) { const n = GPN.st; if (!n || e.pointerId !== n.id) return; const a = Math.round(Math.atan2(e.clientX - n.cx, -(e.clientY - n.cy)) * 180 / Math.PI / 5) * 5; if (!n.moved) { if (Math.hypot(e.clientX - n.cx, e.clientY - n.cy) < 8) return; n.moved = true; gpPush(); } const v = (a + 360) % 360; GP().data.meta.northAngle = v; const sv = $('#gpnorth svg'); if (sv) sv.style.transform = `rotate(${v}deg)`; if (gpMapOn()) gpDrawSoon(); }
+function gpNMove(e) { const n = GPN.st; if (!n || e.pointerId !== n.id) return; const a = Math.round(Math.atan2(e.clientX - n.cx, -(e.clientY - n.cy)) * 180 / Math.PI); if (!n.moved) { if (Math.hypot(e.clientX - n.cx, e.clientY - n.cy) < 8) return; n.moved = true; gpPush(); } const v = (a + 360) % 360; GP().data.meta.northAngle = v; const sv = $('#gpnorth svg'); if (sv) sv.style.transform = `rotate(${v}deg)`; if (gpMapOn()) gpDrawSoon(); }
 function gpNorth(a) { const G = GP(); if ((G.data.meta.northAngle || 0) === a) return; gpPush(); G.data.meta.northAngle = a; const sv = $('#gpnorth svg'); if (sv) sv.style.transform = `rotate(${a}deg)`; gpSaveSoon(); gpRefreshBar(); gpDock(); gpDraw(); }
 function gpNUp(e) { const n = GPN.st; if (!n || e.pointerId !== n.id) return; GPN.st = null; if (n.moved) { gpSaveSoon(); gpRefreshBar(); toast('Norr pekar ' + (GP().data.meta.northAngle || 0) + '° från uppåt'); } else toast('Dra i kompassen för att visa var norr är'); }
 // ---------- Satellitkarta under ritningen ----------
@@ -15694,7 +15694,7 @@ function gpMapSvg() {
 }
 function gpMapRow() {
   if (!gpMapOk()) return ''; const G = GP(), m = G.data.meta.map, H = S.hplan && S.hplan.map, hasH = H && H.lat != null;
-  if (m && m.lat != null) return `<div class="gpchips"><button class="${m.on ? 'on' : ''}" aria-pressed="${!!m.on}" onclick="gpMapSet('on',${!m.on})">${ic('ph-globe-hemisphere-east', 'currentColor', 16)} ${gpMapLay(m) === 'map' ? 'Karta' : 'Satellitkarta'}</button>${m.on ? `<button class="${gpMapLay(m) === 'map' ? '' : 'on'}" onclick="gpMapSt('sat')">Satellit</button><button class="${gpMapLay(m) === 'map' ? 'on' : ''}" onclick="gpMapSt('map')">Karta</button><label class="gpbgop">Synlig <input type="range" min="0.2" max="1" step="0.05" value="${m.op || 0.85}" oninput="gpMapOp(this.value)" aria-label="Hur synlig kartan är"></label><button class="${G.mapMove ? 'on' : ''}" aria-pressed="${!!G.mapMove}" onclick="gpMapMove()">${ic('ph-arrows-out-cardinal', 'currentColor', 16)} ${G.mapMove ? 'Klar' : 'Flytta kartan'}</button>` : ''}<button onclick="gpMapDel()">Ta bort karta</button></div>${G.mapMove ? '<p class="mut gpmaptip">Dra med ett finger så flyttar du kartan. Vrid norrpilen för att vrida den.</p>' : ''}`;
+  if (m && m.lat != null) return `<div class="gpchips"><button class="${m.on ? 'on' : ''}" aria-pressed="${!!m.on}" onclick="gpMapSet('on',${!m.on})">${ic('ph-globe-hemisphere-east', 'currentColor', 16)} ${gpMapLay(m) === 'map' ? 'Karta' : 'Satellitkarta'}</button>${m.on ? `<button class="${gpMapLay(m) === 'map' ? '' : 'on'}" onclick="gpMapSt('sat')">Satellit</button><button class="${gpMapLay(m) === 'map' ? 'on' : ''}" onclick="gpMapSt('map')">Karta</button><label class="gpbgop">Synlig <input type="range" min="0.2" max="1" step="0.05" value="${m.op || 0.85}" oninput="gpMapOp(this.value)" aria-label="Hur synlig kartan är"></label><button class="${G.mapMove ? 'on' : ''}" aria-pressed="${!!G.mapMove}" onclick="gpMapMove()">${ic('ph-arrows-out-cardinal', 'currentColor', 16)} ${G.mapMove ? 'Klar' : 'Flytta kartan'}</button>` : ''}<button onclick="gpMapDel()">Ta bort karta</button></div>${G.mapMove ? '<p class="mut gpmaptip">Dra med ett finger så flyttar du kartan. Vrid kartan med två fingrar, eller dra i kompassen.</p>' : ''}`;
   return `<div class="gpchips">${hasH ? `<button onclick="gpMapFromHome()">${ic('ph-globe-hemisphere-east', 'currentColor', 16)} Karta från Mitt hem</button>` : ''}<form class="gpmapq" onsubmit="event.preventDefault();gpMapFind(this.q.value)"><input name="q" placeholder="Sök adress för satellitkarta" aria-label="Adress för satellitkartan" autocomplete="street-address"><button type="submit" aria-label="Sök">${ic('ph-magnifying-glass', 'currentColor', 16)}</button></form></div>`;
 }
 function gpMapSet(k, v) { const G = GP(); if (k === 'on' && v && gpNeedPro()) return; gpPush(); G.data.meta.map[k] = v; if (k === 'on' && !v) G.mapMove = false; if (k === 'on' && v) gpMapAnchor(); gpSaveSoon(); gpDraw(); gpDock(); gpRefreshBar(); }
@@ -15991,7 +15991,7 @@ function gpDown(e) {
   if (pg === 'pen') { gpPtrs.clear(); gpPinch = null; if (gpDrag && gpDrag.k === 'pan') gpDrag = null; }
   if (pg === 'touch' && !gpPtrs.size) { const p0 = gpWorld(e); gpPtrs.set(e.pointerId, p0); try { $('#gpsvg').setPointerCapture(e.pointerId); } catch (x) { } gpDrag = { k: 'pan', p: p0, ox: G.ox, oy: G.oy, moved: true }; return; } const svg = $('#gpsvg'); try { svg.setPointerCapture(e.pointerId); } catch (x) { }
   const p = gpWorld(e); gpPtrs.set(e.pointerId, p);
-  if (gpPtrs.size === 2) { G.prev = null; const [a, b] = [...gpPtrs.values()]; gpPinch = { d: Math.hypot(a.sx - b.sx, a.sy - b.sy) || 1, z: G.z, mx: (a.sx + b.sx) / 2, my: (a.sy + b.sy) / 2, ox: G.ox, oy: G.oy }; gpDrag = null; return; }
+  if (gpPtrs.size === 2) { G.prev = null; const [a, b] = [...gpPtrs.values()]; gpPinch = { d: Math.hypot(a.sx - b.sx, a.sy - b.sy) || 1, z: G.z, mx: (a.sx + b.sx) / 2, my: (a.sy + b.sy) / 2, ox: G.ox, oy: G.oy, ang: Math.atan2(b.sy - a.sy, b.sx - a.sx), mapOn: gpMapOn() }; if (gpPinch.mapOn) { gpPinch.th = G.data.meta.northAngle || 0; gpPinch.A = gpMapAnchor().slice(); } gpDrag = null; return; }
   if (G.mapMove && gpMapOn()) { const A = gpMapAnchor(); gpDrag = { k: 'mapmv', p, o: { x: A[0], y: A[1] }, moved: false, pushed: false }; return; }
   if (G.tool) { if (G.tool === 'fri' || G.tool === 'gang') G.prev = { k: G.tool, pts: [gpClampPt(p)] }; else { const q = gpSnapPt(p.x, p.y); G.prev = { k: G.tool, a: q, b: q }; } gpDrag = { k: 'tool', p, moved: false }; gpDraw(); return; }
   const t = e.target.closest && e.target.closest('[data-k]');
@@ -16006,7 +16006,9 @@ function gpDown(e) {
 }
 function gpMove(e) {
   const G = GP(); if (!gpPtrs.has(e.pointerId)) return; const p = gpWorld(e); gpPtrs.set(e.pointerId, p);
-  if (gpPinch && gpPtrs.size >= 2) { const [a, b] = [...gpPtrs.values()]; const d = Math.hypot(a.sx - b.sx, a.sy - b.sy) || 1, mx = (a.sx + b.sx) / 2, my = (a.sy + b.sy) / 2, nz = Math.max(3, Math.min(400, gpPinch.z * d / gpPinch.d)); const wx = (gpPinch.mx - gpPinch.ox) / gpPinch.z, wy = (gpPinch.my - gpPinch.oy) / gpPinch.z; G.z = nz; G.ox = mx - wx * nz; G.oy = my - wy * nz; gpDrawSoon(); return; }
+  if (gpPinch && gpPtrs.size >= 2) { const [a, b] = [...gpPtrs.values()]; const d = Math.hypot(a.sx - b.sx, a.sy - b.sy) || 1, mx = (a.sx + b.sx) / 2, my = (a.sy + b.sy) / 2, nz = Math.max(3, Math.min(400, gpPinch.z * d / gpPinch.d)); const wx = (gpPinch.mx - gpPinch.ox) / gpPinch.z, wy = (gpPinch.my - gpPinch.oy) / gpPinch.z; G.z = nz; G.ox = mx - wx * nz; G.oy = my - wy * nz;
+    if (gpPinch.mapOn) { let dg = (Math.atan2(b.sy - a.sy, b.sx - a.sx) - gpPinch.ang) * 180 / Math.PI; dg = ((dg + 540) % 360) - 180; if (!gpPinch.rot && Math.abs(dg) > 6) { gpPinch.rot = true; gpPinch.dz = dg; gpPush(); } if (gpPinch.rot) { const dd = dg, M = G.data.meta, mm = M.map, r = rotPt(wx - gpPinch.A[0], wy - gpPinch.A[1], dd); M.northAngle = ((Math.round((gpPinch.th + dd) * 2) / 2) % 360 + 360) % 360; mm.ox = Math.round((wx - r[0]) * 100) / 100; mm.oy = Math.round((wy - r[1]) * 100) / 100; const sv = $('#gpnorth svg'); if (sv) sv.style.transform = `rotate(${M.northAngle}deg)`; } }
+    gpDrawSoon(); return; }
   const d = gpDrag; if (!d) return; const dx = p.sx - d.p.sx, dy = p.sy - d.p.sy;
   if (!d.moved && Math.hypot(dx, dy) < 4) return; d.moved = true;
   if (d.k === 'pan') { G.ox = d.ox + dx; G.oy = d.oy + dy; gpDrawSoon(); return; }
@@ -16024,7 +16026,7 @@ function gpMove(e) {
 }
 function gpUp(e) {
   const G = GP(); if (e.pointerId === PENST.down) PENST.down = null; if (!gpPtrs.has(e.pointerId)) return; gpPtrs.delete(e.pointerId); try { $('#gpsvg').releasePointerCapture(e.pointerId); } catch (x) { }
-  if (gpPtrs.size < 2) gpPinch = null;
+  if (gpPtrs.size < 2) { if (gpPinch && gpPinch.rot) { gpSaveSoon(); gpRefreshBar(); toast('Norr pekar ' + Math.round(GP().data.meta.northAngle || 0) + '° från uppåt'); } gpPinch = null; }
   if (gpPtrs.size === 0) { const d = gpDrag; gpDrag = null; if (d && d.k === 'tool') { const P = G.prev; G.prev = null; gpToolDone(P); gpDraw(); return; } if (d) { if (d.k === 'pan' && !d.moved && G.sel) { G.sel = null; G.info = false; gpDraw(); } else if (d.pushed) { gpSaveSoon(); gpRefreshBar(); gpDraw(); } } }
 }
 function gpWheel(e) { e.preventDefault(); const G = GP(); if (!G.data) return; const p = gpWorld(e), f = e.deltaY < 0 ? 1.12 : 1 / 1.12, nz = Math.max(3, Math.min(400, G.z * f)); G.ox = p.sx - p.x * nz; G.oy = p.sy - p.y * nz; G.z = nz; gpDrawSoon(); }
@@ -18873,7 +18875,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.577';
+const APP_VERSION = 'Beta 0.578';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
