@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.575', '4 dec', ['Moderering: När du ritar nytt i Rita & planera finns nu knappen Min position. Du får förslag på de närmaste adresserna och väljer en.']],
   ['Beta 0.574', '4 dec', ['Moderering: När du ritar nytt i Rita & planera får du först söka din adress och välja Karta eller Satellit. Ritningen skapas med kartan under. Du kan byta mellan Karta och Satellit när som helst, även i 3D. Går att hoppa över.']],
   ['Beta 0.573', '4 dec', ['Moderering: Meddelandet som skickas när en 3D-bild är klar är kortare och nämner inte längre att bilden gjorts om.']],
   ['Beta 0.572', '4 dec', ['Moderering: 3D-ansökningar har nya knappar. Skicka fotot och prompten till Gemini, klistra in bilden du får tillbaka, och appen tar bort bakgrunden, kollar bilden och skickar den till användaren med ett knapptryck.', 'Moderering: Prompten till Gemini är ny och gör växterna gulligare med släta blad, och det finns ett fält för extra instruktioner om just den växten, till exempel för vridna blad eller växter i hållare.']],
