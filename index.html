@@ -8036,6 +8036,31 @@ function sitNotifV() {
   return `<div class="sec"><h2>Växtpassning</h2></div><div class="pad nlist">${N.map(row).join('')}</div>`;
 }
 function openSit() { stopLight(); S.sel = null; S.modal = null; S.tool = 'sit'; S.sitIn = S.sitIn || null; render(); $('#main').scrollTop = 0; sitRefresh(); }
+function sitShareText(days) {
+  const list = (S.mine || []).filter(m => m.remind !== false).map(m => {
+    const l = left(m), iv = ivOf(m);
+    return { m, l, iv, due: l == null ? true : l <= days };
+  }).filter(x => x.due).sort((a, b) => (a.l ?? 99) - (b.l ?? 99));
+  if (!list.length) return 'Inga av mina växter behöver vattnas under de närmaste ' + days + ' dagarna!';
+  const rows = list.map(({ m, l, iv }) => {
+    const when = l == null ? (iv ? 'var ' + iv + ':e dag' : 'vid behov') : l <= 0 ? 'idag' : l === 1 ? 'imorgon' : 'om ' + l + ' dgr';
+    const freq = iv ? ' (sen var ' + iv + ':e dag)' : '';
+    const note = m.notes ? ' – ' + m.notes.trim() : '';
+    return '• ' + m.name + ': vattna ' + when + freq + note;
+  });
+  return '🪴 Växtpassning (' + days + ' dagar)\n\n' + rows.join('\n') + '\n\nTack för hjälpen!';
+}
+
+function sitShareCopy() {
+  if (needPro()) return;
+  const days = S.sitDays || 7, txt = sitShareText(days);
+  if (navigator.share) {
+    navigator.share({ title: 'Växtpassning', text: txt }).catch(() => {});
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => toast('Skötsellistan kopierad!')).catch(() => toast('Kunde inte kopiera'));
+  } else toast('Kunde inte kopiera');
+}
+
 // Verktyget Växtpassning: allt på ett ställe
 function sitV() {
   const L = S.sitIn, me = S.user;
@@ -8049,6 +8074,7 @@ function sitV() {
   ${inc.length ? `<div class="sec"><h2>Förfrågningar till dig</h2></div><div class="pad">${inc.map(r => card(r, r.owner_name, r.owner_id, `<p style="margin:8px 0 0;font-size:14px">${ulink(r.owner_id, r.owner_name, 'En vän')} ber dig passa ${esc(sitWhat({ pn: r.plant_names }))}.</p>${sitReqBtns({ req: r.id, from: r.owner_id })}`)).join('')}</div>` : ''}
   <div class="sec"><h2>Du passar åt</h2></div><div class="pad">${act.length ? act.map(r => card(r, r.owner_name, r.owner_id, `${r.starts_on > sitToday() ? `<p class="mut" style="margin:8px 0 0;font-size:14px">Passningen börjar ${esc(sitDate(r.starts_on))}. Då syns växterna på startsidan.</p>` : ''}<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="S.tool=null;S.tab='home';render()">Se växterna och vad som ska göras</button>${endB(r)}</div>`)).join('') : '<p class="mut" style="margin:0;font-size:14px">Du passar inte åt någon just nu.</p>'}</div>
   <div class="sec"><h2>Dina växter</h2></div><div class="pad">${mine.filter(r => r.status === 'pending' || r.status === 'accepted').map(r => card(r, r.sitter_name, r.sitter_id, `<div style="margin-top:10px">${endB(r)}</div>`)).join('')}${mine.filter(r => r.status === 'declined' || r.status === 'ended').slice(0, 5).map(r => card(r, r.sitter_name, r.sitter_id)).join('')}</div>
+  ${(S.mine || []).length ? `<div class="sec"><h2>Dela lista utan app</h2></div><div class="pad"><div class="setcard" style="padding:12px 14px"><p class="mut" style="margin:0 0 8px;font-size:13.5px">Ska en granne eller vän utan Roothood vattna? Skapa en färdig lista att skicka i SMS eller chatt.</p><div class="chips2 sm" style="margin-bottom:10px">${[[3, 'Helg (3 dgr)'], [7, '1 vecka'], [14, '2 veckor']].map(([d, n]) => `<button class="${(S.sitDays || 7) === d ? 'on' : ''}" onclick="S.sitDays=${d};keepMain()">${n}</button>`).join('')}</div><button class="btn sm" onclick="sitShareCopy()">Dela / kopiera skötsellista${S.pro ? '' : ' ' + proBadge()}</button></div></div>` : ''}
   ${sitterOwnerV(true)}`;
 }
 function friendReqCard() {
@@ -8643,13 +8669,14 @@ function sitterOwnerV(noList) {
   const opts = F.map(f => `<option value="${esc(String(f.id))}">${esc(f.display_name || 'Vän')}</option>`).join('');
   return `<div class="sec"><h2>Passning</h2></div><div class="pad">
   <p class="mut" style="font-size:14px;margin:0 0 8px">Låt en vän se vad som behöver göras med dina växter under en period. Bara skötselinfo visas.</p>
-  ${F.length ? `<form class="sitform" onsubmit="event.preventDefault();sitterSave(this)"><label>Vän<select name="fr">${opts}</select></label><label>Från<input type="date" name="f" value="${today}" required></label><label>Till<input type="date" name="t" value="${plus7}" required></label>
+  ${!S.pro ? `<div class="setcard" style="padding:12px 14px"><p class="mut" style="margin:0 0 10px;font-size:14px">För att be någon passa dina växter behöver du Pro. Den som passar dina växter behöver inte Pro.</p><button class="btn sm" onclick="openModal('pro')">Skaffa Pro</button></div>` : F.length ? `<form class="sitform" onsubmit="event.preventDefault();sitterSave(this)"><label>Vän<select name="fr">${opts}</select></label><label>Från<input type="date" name="f" value="${today}" required></label><label>Till<input type="date" name="t" value="${plus7}" required></label>
     <fieldset class="sitpl"><legend>Vilka växter?</legend><label class="check"><input type="radio" name="plmode" value="all" checked onchange="$('#sitpl').hidden=true"><span>Alla mina växter</span></label><label class="check"><input type="radio" name="plmode" value="some" onchange="$('#sitpl').hidden=false"><span>Bara några</span></label>
     <div id="sitpl" hidden>${(S.mine || []).length ? (S.mine || []).map(m => `<label class="check"><input type="checkbox" name="pp" value="${+m.id}"><span>${esc(m.name)}</span></label>`).join('') : '<p class="mut" style="margin:4px 0 0;font-size:13px">Du har inga växter i din samling än.</p>'}</div></fieldset>
     <button class="btn sm">Lägg till</button></form>` : '<p class="mut" style="font-size:14px">Lägg till en vän först för att kunna be någon passa dina växter.</p>'}
   ${list}</div>`;
 }
 async function sitterSave(f) {
+  if (needPro()) return;
   const sid = f.fr.value, from = f.f.value, to = f.t.value;
   if (!sid || !from || !to) return toast('Fyll i alla fält');
   if (to < from) return toast('Slutdatum måste vara efter startdatum');
@@ -16156,9 +16183,14 @@ function seasonMine(t) {
   const cats = SEASON_CATS[t[0]];
   return S.mine.some(m => cats.includes(m.category)) ? { inne: 'För dina krukväxter', kok: 'För din köksträdgård', ute: 'För din trädgård' }[t[0]] : null;
 }
+function seasonMyNames(k) {
+  const cats = SEASON_CATS[k] || [], hits = (S.mine || []).filter(m => cats.includes(m.category)).map(m => m.name);
+  if (!hits.length) return '';
+  return hits.length <= 3 ? hits.join(', ') : hits.slice(0, 2).join(', ') + ' (+' + (hits.length - 2) + ' till)';
+}
 function stipV(t, label) {
-  const k = SEASON_T[t[0]], mine = label ? seasonMine(t) : null;
-  return `<div class="stip"><span class="dic" style="color:${k[2]}">${ic(k[1], 'currentColor', 18)}</span><div><b>${esc(t[1])}</b><span>${esc(t[2])}</span>${mine ? `<span class="mine">${mine}</span>` : ''}</div></div>`;
+  const k = SEASON_T[t[0]], mine = label ? seasonMine(t) : null, names = label && mine ? seasonMyNames(t[0]) : '';
+  return `<div class="stip"><span class="dic" style="color:${k[2]}">${ic(k[1], 'currentColor', 18)}</span><div><b>${esc(t[1])}</b><span>${esc(t[2])}</span>${mine ? `<span class="mine">${mine}${names ? ': ' + esc(names) : ''}</span>` : ''}</div></div>`;
 }
 function seasonCard(sz) {
   const m = new Date().getMonth() + 1;
@@ -16187,17 +16219,25 @@ const SEASON_CHECK = [
   ['Kolla att krukor inte står kalla på golvet', 'Minska vattnet', 'Rensa bort döda blad och kvarvarande skadedjur'],
   ['Kolla fukten, element torkar luften', 'Flytta växter bort från direkt värmestrålning', 'Vila växterna, de behöver mindre vatten'],
 ];
-function seasonChk(i) { const m = S.smonth, d = store.get('seasonChk', {}), k = m + '-' + i; d[k] = !d[k]; store.set('seasonChk', d); render(); }
+function seasonChk(i) { const m = S.smonth, d = store.get('seasonChk', {}), k = m + '-' + i; d[k] = !d[k]; store.set('seasonChk', d); keepMain(); }
 function seasonV() {
   const m = S.smonth, z = store.get('zone', 0), tips = seasonTips(m);
-  const groups = Object.keys(SEASON_T).map(k => [k, tips.filter(t => t[0] === k)]).filter(g => g[1].length);
+  const hasMine = (S.mine || []).length > 0;
+  const hasCat = k => (S.mine || []).some(x => SEASON_CATS[k].includes(x.category));
+  let groups = Object.keys(SEASON_T).map(k => [k, tips.filter(t => t[0] === k)]).filter(g => g[1].length);
+  if (hasMine) {
+    groups.sort((a, b) => (hasCat(b[0]) ? 1 : 0) - (hasCat(a[0]) ? 1 : 0));
+    if (S.sMineOnly) groups = groups.filter(g => hasCat(g[0]));
+  }
+  const chkD = store.get('seasonChk', {}), chkList = SEASON_CHECK[m - 1] || [];
+  const doneN = chkList.filter((_, i) => chkD[m + '-' + i]).length;
   return `${topbar('Säsongstips', 'closeTool()')}
   <p class="mut" style="text-align:center;margin:0 18px">${z ? 'Anpassat för zon ' + z : 'Visar tips för mellersta Sverige'} · <button class="link3" onclick="openZoneSettings()">${z ? 'Ändra zon' : 'Välj din zon'}</button></p>
-  <div class="pad" style="margin-top:8px"><button class="btn sm line" onclick="openSow()">Öppna Såkalendern</button></div>
+  <div class="pad" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm line" onclick="openSow()">Öppna Såkalendern</button>${hasMine ? `<button class="btn sm ${S.sMineOnly ? '' : 'line'}" onclick="S.sMineOnly=!S.sMineOnly;keepMain()">${S.sMineOnly ? 'Visar bara mina växter ✓' : 'Bara mina växter'}</button>` : ''}</div>
   <div class="mchips" role="tablist">${MONTH_NAMES.map((n, i) => `<button class="${m === i + 1 ? 'on' : ''}" role="tab" aria-selected="${m === i + 1}" onclick="S.smonth=${i + 1};render()">${n.charAt(0).toUpperCase() + n.slice(1, 3)}</button>`).join('')}</div>
   <div class="sec"><h2>${MONTH_NAMES[m - 1].charAt(0).toUpperCase() + MONTH_NAMES[m - 1].slice(1)}</h2></div>
-  <div class="scard" style="margin:0 18px 12px;text-align:left"><div style="padding:10px 0 4px;font-weight:600"><b>Gör detta i helgen</b></div>${(() => { const d = store.get('seasonChk', {}); return SEASON_CHECK[m - 1].map((t, i) => `<label style="display:flex;align-items:flex-start;gap:10px;padding:8px 0;text-align:left;cursor:pointer"><input type="checkbox" ${d[m + '-' + i] ? 'checked' : ''} onchange="seasonChk(${i})" style="width:20px;height:20px;padding:0;border:0;margin:2px 0 0 0;flex:none;accent-color:var(--pri)"><span style="flex:1">${t}</span></label>`).join(''); })()}</div>
-  ${groups.map(([k, ts]) => `<div class="sec" style="padding-top:6px"><h2 style="font-size:16px">${SEASON_T[k][0]}</h2></div><div class="scard">${ts.map(t => stipV(t, true)).join('')}</div>`).join('') || '<p class="mut" style="margin:0 18px">Inga tips för den här månaden.</p>'}
+  <div class="scard" style="margin:0 18px 12px;text-align:left"><div style="padding:10px 0 4px;display:flex;justify-content:space-between;align-items:center"><b>Gör detta i helgen</b><small class="mut" style="font-weight:700">${doneN}/${chkList.length} klara</small></div>${chkList.map((t, i) => { const on = !!chkD[m + '-' + i]; return `<label style="display:flex;align-items:flex-start;gap:10px;padding:8px 0;text-align:left;cursor:pointer;${on ? 'opacity:.55;text-decoration:line-through' : ''}"><input type="checkbox" ${on ? 'checked' : ''} onchange="seasonChk(${i})" style="width:20px;height:20px;padding:0;border:0;margin:2px 0 0 0;flex:none;accent-color:var(--pri)"><span style="flex:1">${t}</span></label>`; }).join('')}</div>
+  ${groups.map(([k, ts]) => `<div class="sec" style="padding-top:6px"><h2 style="font-size:16px">${SEASON_T[k][0]}</h2></div><div class="scard">${ts.map(t => stipV(t, true)).join('')}</div>`).join('') || '<p class="mut" style="margin:0 18px">Inga tips för den här månaden med valt filter.</p>'}
   <div style="height:20px"></div>`;
 }
 
@@ -17912,6 +17952,7 @@ function sunPathV() {
   const fr = sowF(y), af = sowA(y), quick = [['Idag', dIso(new Date())], ['Vårdagjämning', y + '-03-20'], ['Sista vårfrost', dIso(fr)], ['Midsommar', y + '-06-21'], ['Höstdagjämning', y + '-09-23'], ['Första frosten', dIso(af)], ['Vintersolstånd', y + '-12-21']];
   const months = [3, 4, 5, 6, 7, 8, 9, 10].map(m => [m, sunDayInfo(`${y}-${String(m).padStart(2, '0')}-15`, loc, obs).sunH]), mx = Math.max(1, ...months.map(x => x[1]));
   const plants = sunPlants(cls[0]);
+  const mySun = (S.mine || []).map(m => [m, S.plants.find(p => p.id === m.plant_id)]).filter(x => x[1] && x[1].light_level === cls[0]).slice(0, 8);
   const curTxt = sunCurTxt(info, cur, obs, t);
   const dayTxt = info.allDay ? 'Midnattssol: solen går inte ner.' : info.noSun ? 'Polarnatt: solen går inte upp.' : `Upp kl <b>${info.up != null ? hm(info.up) : '–'}</b> · Ner kl <b>${info.down != null ? hm(info.down) : '–'}</b> · Högst <b>${Math.round(info.best.alt)}°</b> kl ${hm(info.best.m)}`;
   return `${topbar('Solbana', 'closeTool()')}
@@ -17923,8 +17964,7 @@ function sunPathV() {
   <div class="pad"><div class="chips2 qfilt sunq">${quick.map(([n, d]) => `<button class="${d === ds ? 'on' : ''}" onclick="sunPSet('sunD','${d}')">${n}</button>`).join('')}</div>
     <div style="display:flex;gap:10px;align-items:center;margin-top:10px"><label class="fl" style="margin:0;flex:1">Datum<input type="date" value="${ds}" onchange="if(this.value)sunPSet('sunD',this.value)"></label></div></div>
   <div class="pad"><div class="setcard" style="padding:12px">
-    <p style="margin:0 0 4px;font-size:14.5px"><b>Så läser du kompassen</b></p>
-    <p class="mut" style="margin:0 0 8px;font-size:13.5px">Du tittar rakt ovanifrån. <b>Mitten är där du står</b>, och N, O, S och V är väderstrecken. Den <b style="color:#F08A24">orangea bågen</b> är den väg solen går över himlen det datum du valt. Den <b style="color:#E8A800">gula pricken</b> är solen vid klockslaget du valt (den syns när solen är uppe). Slår du på kompassen med <i>Rikta telefonen</i> visas en <b style="color:var(--pri)">grön linje</b> som pekar dit telefonen är riktad.</p>
+    <details style="margin:0 0 8px"><summary style="cursor:pointer;font-weight:700;font-size:14px">Så läser du kompassen</summary><p class="mut" style="margin:6px 0 0;font-size:13.5px">Du tittar rakt ovanifrån. <b>Mitten är där du står</b>, och N, O, S och V är väderstrecken. Den <b style="color:#F08A24">orangea bågen</b> är den väg solen går över himlen det datum du valt. Den <b style="color:#E8A800">gula pricken</b> är solen vid klockslaget du valt (den syns när solen är uppe). Slår du på kompassen med <i>Rikta telefonen</i> visas en <b style="color:var(--pri)">grön linje</b> som pekar dit telefonen är riktad.</p></details>
     <details style="margin:0 0 8px"><summary style="cursor:pointer;font-size:13.5px;font-weight:700">ⓘ Mer om ringar, höjd och skugga</summary><div class="mut" style="font-size:13.5px;margin-top:6px"><p style="margin:0 0 6px"><b>Ringarna</b> visar hur högt solen står. Yttersta ringen är horisonten (0°), ringen märkt 30° är en tredjedel upp mot himlen, ringen märkt 60° är två tredjedelar upp, och mitten är rakt upp (90°). Ju närmare mitten bågen går, desto högre står solen och desto kortare blir skuggorna.</p><p style="margin:0 0 6px"><b>Skuggan</b> faller alltid åt motsatt håll mot solen. Står solen i söder faller skuggan mot norr. Ligger en tänkt plantering i skuggan av ett hus eller ett träd när solen står i ett visst väderstreck, får den ingen direkt sol då.</p><p style="margin:0"><b>Midsommar</b> är årets högsta och bredaste båge, och <b>vintersolståndet</b> är den lägsta. Alla andra dagar går solen någonstans mellan dem. Vill du se hur solen går under växtsäsongen, hoppa mellan datumknapparna ovanför.</p></div></details>
     <div id="sunskyw">${sunSky(info, loc, obs, cur)}</div>
     <div class="slegend" style="justify-content:center;flex-wrap:wrap"><span style="color:#F08A24">━ Solens väg valt datum</span><span style="color:#E8A800">● Solen vid vald tid</span>${cmpOn ? '<span style="color:var(--pri)">━ Telefonens riktning</span>' : ''}<span style="color:#E8B423">┅ Midsommar (högst)</span><span style="color:#6FA8DC">┅ Vintersolstånd (lägst)</span>${obs.length ? '<span style="color:#888">■ Hinder</span>' : ''}</div>
@@ -17943,6 +17983,7 @@ function sunPathV() {
     <h4 style="margin:14px 0 6px">Soltimmar per månad, den 15:e</h4>
     <div class="wdbars sunbars">${months.map(([m, h]) => `<div><span style="height:${Math.round(h / mx * 100)}%;background:#F0A43A" title="${String(Math.round(h * 10) / 10).replace('.', ',')} h"></span><small>${['', '', '', 'Mar', 'Apr', 'Maj', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt'][m]}</small><small>${Math.round(h)}</small></div>`).join('')}</div>
   </div></div>
+  ${mySun.length ? `<div class="sec"><h2>Dina växter som trivs här</h2></div><div class="similar">${mySun.map(([m, p]) => `<button onclick="S.tool=null;openMine(${m.id})">${plantPh(p)}<span>${esc(m.name)}</span></button>`).join('')}</div>` : ''}
   <div class="sec"><h2>Hinder som skuggar</h2>${!S.sunObsAdd ? '<button class="viewall" onclick="sunPSet(\'sunObsAdd\',true)">+ Lägg till</button>' : ''}</div>
   <div class="pad">${obs.length ? obs.map(o => `<div class="prow2" style="margin-bottom:8px"><span class="grow"><b>${esc(o.name)}</b><span class="mut" style="display:block;font-size:13px">I ${sunWord(o.dir)}, ${o.h} m högt, ${o.d} m bort · skymmer upp till ${String(o.ang).replace('.', ',')}°</span></span><button class="x" onclick="sunObsDel(${o.id})">Ta bort</button></div>`).join('') : (!S.sunObsAdd ? '<p class="mut" style="margin:0;font-size:14px">Lägg till hus, träd eller staket som står nära platsen, så räknas soltimmarna bort när solen är bakom dem.</p>' : '')}
     ${S.sunObsAdd ? `<div class="setcard" style="padding:12px 14px">
@@ -18693,10 +18734,13 @@ function lightDyn() {
 function lightRest() {
   const L = S.light, c = pclass(), running = !!(lightStream || lightSensor);
   const sugg = c && c.lvl ? S.plants.filter(p => p.light_level === c.lvl && ['Krukväxt', 'Orkidé', 'Kaktus', 'Köksträdgård'].includes(p.category)).slice(0, 8) : [];
+  const myFit = c && c.lvl ? (S.mine || []).map(m => [m, S.plants.find(p => p.id === m.plant_id)]).filter(x => x[1] && x[1].light_level === c.lvl).slice(0, 8) : [];
+  const dVal = L && L.lux != null ? dli() : null;
+  const dTxt = dVal == null ? '' : dVal < 2 ? 'Mycket låg dagsmängd (DLI) – öka ljustimmarna eller flytta närmare fönster.' : dVal < 6 ? 'Lagom dagsmängd för skuggtåliga växter.' : dVal < 12 ? 'Bra dagsmängd för de flesta krukväxter.' : 'Hög dagsmängd – perfekt för solälskare, kaktusar och ätbart.';
   const r = (L && L.raw) || {};
   return `<div class="pad">
   <div class="cta" style="padding:14px 0 0;display:flex;gap:10px">${running ? `<button class="btn line" style="flex:1" onclick="stopLight();render()">Stoppa</button><button class="btn" style="flex:1" onclick="S.lhold=!S.lhold;showLight(S.light,true)">${S.lhold ? 'Lås upp' : 'Lås värdet'}</button>` : '<button class="btn" onclick="startLight()">Starta mätning</button>'}</div>
-  ${c ? `<div class="tipr" style="margin-top:14px"><span class="ck">${ic(I.sun, 'currentColor', 16)}</span><div><b>${c.name}</b><span>${c.tip}</span></div></div>` : ''}
+  ${c ? `<div class="tipr" style="margin-top:14px"><span class="ck">${ic(I.sun, 'currentColor', 16)}</span><div><b>${c.name}</b><span>${c.tip}</span>${dTxt ? `<span style="display:block;margin-top:4px;color:var(--pri);font-weight:600">${dTxt}</span>` : ''}</div></div>` : ''}
   ${L && L.lux != null && !/sensor/i.test(L.method || '') ? `<div class="scard" style="margin:12px 0 0"><div class="pad" style="padding:10px 0"><b>${lcal() !== 1 ? 'Kalibrerad' : 'Ej kalibrerad'}</b>
   <p class="mut" style="margin:6px 0 0;font-size:14px">Värdena är uppskattningar tills du jämfört med en riktig mätare. 1) Mät med en riktig mätare på exakt samma plats. 2) Skriv in dess PPFD-värde här. 3) Tryck Kalibrera.</p>
   <div style="display:flex;gap:8px;margin-top:10px"><input id="lcalv" type="number" inputmode="decimal" min="1" max="3000" placeholder="Rätt PPFD, t.ex. 350" style="flex:1"><button class="btn sm" onclick="calibrateLight()">Kalibrera</button></div>
@@ -18708,6 +18752,7 @@ function lightRest() {
   <p>Mobilkameror är inte riktiga ljusmätare, så värdena är uppskattningar. Använd dem för att jämföra platser hemma.</p></details>
   ${L ? `<details class="tech"><summary>Tekniska värden</summary><p>Metod: ${esc(L.method || '')}${r.y != null ? '<br>Ljusstyrka i bilden: ' + fmt(r.y) + ' av 255' : ''}${r.t != null ? '<br>Exponeringstid: ' + fmt(r.t / 10, 2) + ' ms' : ''}${r.iso != null ? '<br>ISO: ' + fmt(r.iso) : ''}${r.caps ? '<br>Kameran: ' + esc(r.caps) : ''}</p></details>` : ''}
   </div>
+  ${myFit.length ? `<div class="sec"><h2>Dina växter som trivs här</h2></div><div class="similar">${myFit.map(([m, p]) => `<button onclick="stopLight();S.tool=null;openMine(${m.id})">${plantPh(p)}<span>${esc(m.name)}</span></button>`).join('')}</div>` : ''}
   ${sugg.length ? `<div class="sec"><h2>Växter som trivs här</h2></div><div class="similar">${sugg.map(s => `<button onclick="stopLight();S.tool=null;openPlant(${s.id})">${plantPh(s)}<span>${esc(s.swedish_name)}</span></button>`).join('')}</div>` : ''}`;
 }
 function lightV() {
@@ -18947,7 +18992,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.582';
+const APP_VERSION = 'Beta 0.583';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
