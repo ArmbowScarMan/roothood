@@ -9749,6 +9749,23 @@ function seasonPetWarn(an) {
   if (!inSeason || !an.some(a => a.kind === 'katt' || a.kind === 'hund')) return '';
   return `<div class="instc" style="margin:12px 18px 0"><div><b>Högtidsväxter kan vara giftiga för katt och hund</b><span>Julstjärna, amaryllis, hyacinter och liljor. Liljor är mycket farliga för katter. Ställ dem utom räckhåll, och kontakta veterinär om djuret har ätit av någon av dem.</span></div></div>`;
 }
+function petCheckV() {
+  const q = (S.petQ || '').trim().toLowerCase();
+  if (!q) return '';
+  const hits = (S.plants || []).filter(p => (p.swedish_name || '').toLowerCase().includes(q) || (p.latin_name || '').toLowerCase().includes(q)).slice(0, 5);
+  if (!hits.length) return `<p class="mut" style="margin:8px 0 0;font-size:13px">Ingen växt hittades för "${esc(S.petQ)}".</p>`;
+  return `<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${hits.map(p => `<div style="padding-top:8px;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><b>${esc(p.swedish_name)}</b><button class="link3" style="min-height:32px;font-size:13px" onclick="openPlant(${p.id})">Öppna →</button></div>${plantPetNote(p)}</div>`).join('')}</div>`;
+}
+
+function copyPetSitter() {
+  const box = document.querySelector('.sitbox');
+  if (!box) return;
+  const txt = (box.innerText || '').replace(/\s*Skriv ut\s*|\s*Kopiera text\s*/g, '').trim();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => toast('Instruktionen kopierad!')).catch(() => toast('Kunde inte kopiera'));
+  } else toast('Kunde inte kopiera');
+}
+
 function petsV() {
   if (!S.pets) { loadPets().then(() => S.tool === 'pets' && render()); return `${topbar('Mina djur', 'closeTool()')}<p class="mut" style="margin:0 18px">Hämtar…</p>`; }
   const fp = S.petFocus && petsList().find(x => x.id === S.petFocus);
@@ -9761,11 +9778,12 @@ function petsV() {
   return `${topbar('Mina djur', 'closeTool()')}
   <p class="mut" style="margin:0 18px">Lägg in dina djur. Appen varnar om någon av dina växter är giftig för dem och visar vad de får äta.</p>
   ${S.petsErr === 'PETS_NOT_READY' && S.user ? `<div class="instc" style="margin:12px 18px 0"><div><b>Djuren sparas bara i den här webbläsaren</b><span>Försök igen senare.</span></div></div>` : ''}
+  ${an.length ? `<div class="pad" style="margin-top:12px"><div class="setcard" style="padding:12px 14px"><label class="fl" style="margin:0 0 6px">Kolla växt i butiken</label><div style="display:flex;gap:8px"><input value="${esc(S.petQ || '')}" placeholder="Sök växtnamn, t.ex. Monstera..." oninput="S.petQ=this.value;keepMain()" autocomplete="off" style="flex:1;min-width:0">${S.petQ ? `<button class="btn sm line" onclick="S.petQ='';keepMain()">Rensa</button>` : ''}</div>${petCheckV()}</div></div>` : ''}
   ${an.length ? `<div class="sec"><h2>Varningar</h2></div><div class="pad">${warns.length ? `<div class="petwarn">${warns.slice(0, S.pwAll ? 99 : 5).map(x => `<button class="pw ${x.lv}" onclick="openMine(${x.m.id})"><span>${petEmoji(x.a.kind, x.a.sp)}</span><div><b>${esc(x.m.name)} är ${x.lv === 'd' ? 'farlig' : 'giftig'} för ${esc(x.a.name)}</b><span>${esc(x.t)}</span></div></button>`).join('')}</div>${warns.length > 5 ? `<button class="link3" onclick="S.pwAll=!S.pwAll;keepMain()">${S.pwAll ? 'Visa färre' : 'Visa alla ' + warns.length}</button>` : ''}` : `<div class="petok">✅ Inga av dina växter är kända som giftiga för dina djur.</div>`}</div>` : ''}
   ${seasonPetWarn(an)}
   <div class="sec"><h2>Dina djur</h2>${petsList().length && !S.petAdd ? '<button class="viewall" onclick="S.petAdd=true;render();$(\'#main\').scrollTop=0">+ Lägg till</button>' : ''}</div>
   <div class="pad">${an.map(a => petCard(a)).join('')}${!petsList().length ? petFormV() : ''}</div>
-  ${an.length ? `<div class="pad"><button class="link3" onclick="S.sitPets=!S.sitPets;keepMain()">${S.sitPets ? 'Dölj instruktionen för djurvakt' : '📋 Instruktion för djurvakt'}</button>${S.sitPets ? `<div class="sitbox">${petSitterHtml()}<button class="btn sm line" onclick="sitterPetPrint()">Skriv ut</button></div>` : ''}</div>` : ''}
+  ${an.length ? `<div class="pad"><button class="link3" onclick="S.sitPets=!S.sitPets;keepMain()">${S.sitPets ? 'Dölj instruktionen för djurvakt' : '📋 Instruktion för djurvakt'}</button>${S.sitPets ? `<div class="sitbox">${petSitterHtml()}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" onclick="copyPetSitter()">Kopiera text</button><button class="btn sm line" onclick="sitterPetPrint()">Skriv ut</button></div></div>` : ''}</div>` : ''}
   ${wildV()}
   ${hasAq ? `<div class="sec"><h2>🐠 Mitt akvarium</h2></div><div class="pad"><div class="setcard aq">
     <div class="aqset"><label>Liter<input type="number" min="5" max="2000" inputmode="numeric" value="${t.l ?? ''}" onchange="setTank('l',this.value)" placeholder="t.ex. 60"></label><label>Temperatur °C<input type="number" min="5" max="35" inputmode="numeric" value="${t.temp ?? ''}" onchange="setTank('temp',this.value)" placeholder="t.ex. 24"></label></div>
@@ -14818,12 +14836,16 @@ function rainV() {
   <div class="pad"><div class="sec"><h2>Så mycket vatten</h2></div>
     ${eff > 0 ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${card('Senaste 7 dagarna', s && s.d7)}${card('Senaste 30 dagarna', s && s.d30)}${card('Senaste 12 månaderna', s && s.y)}${card('Kommande 7 dagar', s && s.next7, 'prognos')}</div>
     ${R.wxErr ? `<p class="mut" style="font-size:13.5px">Kunde inte hämta regnet. <button class="link3" onclick="rainLoad(true)">Försök igen</button></p>` : ''}
-    <div class="setcard" style="margin-top:10px;padding:12px 14px"><label class="fl" style="margin:0">Om det regnar så här mycket (mm)<input inputmode="decimal" value="${num(R.mm)}" onchange="S.rain.mm=Math.max(0,+this.value.replace(',','.')||0);rainSave();keepMain()"></label><b style="display:block;font-size:20px;margin-top:8px">${fmtL(eff * R.mm)}</b>
+    <div class="setcard" style="margin-top:10px;padding:12px 14px"><label class="fl" style="margin:0">Om det regnar så här mycket (mm)<input inputmode="decimal" value="${num(R.mm)}" onchange="S.rain.mm=Math.max(0,+this.value.replace(',','.')||0);rainSave();keepMain()"></label>
+      <div class="chips2 qfilt" style="margin-top:8px">${[[5,'5 mm (lätt)'],[10,'10 mm (rejält)'],[25,'25 mm (skyfall)']].map(([v,n])=>`<button class="${R.mm===v?'on':''}" onclick="S.rain.mm=${v};rainSave();keepMain()">${n}</button>`).join('')}</div>
+      <b style="display:block;font-size:20px;margin-top:8px">${fmtL(eff * R.mm)} <span style="font-size:14px;font-weight:500;opacity:.8">(≈ ${Math.round(eff * R.mm / 10).toLocaleString('sv-SE')} vattenkannor)</span></b>
       <p style="margin:6px 0 0;font-size:14px">${num(R.mm)} liter per m² × ${num(coef)} × ${num(A * R.share)} m² = ${fmtL(eff * R.mm)}</p>
       ${R.need > 0 ? `<p style="margin:4px 0 0;font-size:14px">${fmtL(eff * R.mm)} ÷ ${num(R.need)} liter per m² och vecka ≈ <b>${num(eff * R.mm / R.need)} m² rabatt</b> i en vecka</p>` : ''}
       <small class="mut" style="display:block;margin-top:6px">1 mm regn är 1 liter per m². 1–2 mm är ett lätt regn, 10 mm ett rejält och 25 mm ett skyfall.</small></div>
     <div class="setcard" style="margin-top:10px;padding:12px 14px"><label class="fl" style="margin:0">Rabattens vattenbehov (liter per m² och vecka)<input inputmode="decimal" value="${num(R.need)}" onchange="S.rain.need=Math.max(0,+this.value.replace(',','.')||0);rainSave();keepMain()"></label><small class="mut" style="display:block;margin-top:6px">Ändra efter vad dina växter behöver. Varmt och torrt väder ökar behovet.</small>${s && R.need > 0 ? `<p style="margin:8px 0 0">Regnet de senaste 7 dagarna räcker till <b>${num(eff * s.d7 / R.need)} m²</b> rabatt i en vecka. Prognosen för kommande 7 dagar räcker till <b>${num(eff * s.next7 / R.need)} m²</b>.</p>` : ''}</div>
-    <div class="setcard" style="margin-top:10px;padding:12px 14px"><label class="fl" style="margin:0">Tunna eller tank (liter)<input inputmode="numeric" value="${R.tank}" onchange="S.rain.tank=Math.max(0,Math.round(+this.value.replace(',','.')||0));rainSave();keepMain()"></label>${R.tank > 0 ? `<p style="margin:8px 0 0">Den blir full av <b>${num(R.tank / eff)} mm</b> regn.${s && s.y ? ` Under ett år räcker vattnet till att fylla den ungefär <b>${Math.round(eff * s.y / R.tank).toLocaleString('sv-SE')} gånger</b>.` : ''}</p>` : ''}</div>
+    <div class="setcard" style="margin-top:10px;padding:12px 14px"><label class="fl" style="margin:0">Tunna eller tank (liter)<input inputmode="numeric" value="${R.tank}" onchange="S.rain.tank=Math.max(0,Math.round(+this.value.replace(',','.')||0));rainSave();keepMain()"></label>
+      <div class="chips2 qfilt" style="margin-top:8px">${[[200,'200 L'],[300,'300 L'],[500,'500 L'],[1000,'1 000 L (IBC)']].map(([v,n])=>`<button class="${R.tank===v?'on':''}" onclick="S.rain.tank=${v};rainSave();keepMain()">${n}</button>`).join('')}</div>${R.tank > 0 ? `<p style="margin:8px 0 0">Den blir full av <b>${num(R.tank / eff)} mm</b> regn.${s && s.y ? ` Under ett år räcker vattnet till att fylla den ungefär <b>${Math.round(eff * s.y / R.tank).toLocaleString('sv-SE')} gånger</b>.` : ''}</p>` : ''}
+      <small class="mut" style="display:block;margin-top:6px">För att fånga ett rejält regn (10 mm) från ditt tak behövs ca <b>${(Math.max(100, Math.ceil((eff * 10) / 100) * 100)).toLocaleString('sv-SE')} liter</b>.</small></div>
     ${s && s.months.length > 1 ? `<div class="setcard" style="margin-top:10px;padding:12px 14px"><b>Per månad, senaste året</b>
       <div style="display:flex;align-items:flex-end;gap:2px;height:130px;margin-top:10px" role="img" aria-label="Liter regnvatten per månad">${s.months.map(([m, mm]) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px" title="${RAIN_MON[+m.slice(5) - 1]} ${m.slice(0, 4)}: ${fmtL(eff * mm)} (${num(mm)} mm)" onclick="toast('${RAIN_MON[+m.slice(5) - 1]} ${m.slice(0, 4)}: ${fmtL(eff * mm)} (${num(mm)} mm regn)')"><div style="width:100%;max-width:22px;background:var(--pri);border-radius:4px 4px 0 0;height:${Math.max(2, mm / mx * 100).toFixed(1)}%"></div><small class="mut" style="font-size:10.5px">${RAIN_MON[+m.slice(5) - 1]}</small></div>`).join('')}</div>
       <small class="mut" style="display:block;margin-top:8px">Mest i ${RAIN_MON[+top[0].slice(5) - 1]} ${top[0].slice(0, 4)}: ${fmtL(eff * top[1])}. Tryck på en stapel för siffran. Vintertid kommer mycket som snö, som rinner av först när den smälter.</small>
@@ -16725,7 +16747,7 @@ function sowV() {
 
 // ===== Trädgårdar nära dig: handelsträdgårdar, botaniska trädgårdar och parker (OpenStreetMap) =====
 let nbState = { st: 'idle', list: [], err: null, at: null }, nbKm = 15;
-function nbSetKm(k) { nbKm = k; if (nbState.st !== 'busy') nbFind(); else render(); }
+function nbSetKm(k) { nbKm = k; if (nbState.st !== 'busy') { if (nbState.here) nbRun(nbState.here); else nbFind(); } else render(); }
 function openNearby() { if (needPro()) return; stopLight(); S.sel = null; S.modal = null; S.tool = 'nearby'; render(); $('#main').scrollTop = 0; }
 const nbDist = (a, b) => { const R = 6371, t = x => x * Math.PI / 180, dl = t(b.lat - a.lat), dn = t(b.lon - a.lon); const h = Math.sin(dl / 2) ** 2 + Math.cos(t(a.lat)) * Math.cos(t(b.lat)) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 const NB_NOPOS = 'Appen fick inte din plats. Kontrollera att plats är på i telefonens inställningar och att Roothood och Chrome får använda den, tryck sedan på Försök igen. Eller skriv in en ort nedan.';
@@ -16745,7 +16767,7 @@ async function nbOrt(q) {
   } catch (e) { nbState = { st: 'err', err: 'Hittade inte orten "' + q + '". Prova en annan stavning, t.ex. med ortens namn och kommun.' }; render(); }
 }
 async function nbRun(here) {
-  nbState = { st: 'busy' }; render();
+  nbState = { st: 'busy', here }; render();
   const R = nbKm * 1000;
   const a = `(around:${R},${here.lat},${here.lon})`;
   let why = '';
@@ -16755,6 +16777,8 @@ async function nbRun(here) {
   const terms = [['handelsträdgård', 'Handelsträdgård'], ['plantskola', 'Handelsträdgård'], ['trädgårdscenter', 'Handelsträdgård'], ['botanisk trädgård', 'Botanisk trädgård'], ['park', 'Park']];
   const found = [];
   for (const [term, kind] of terms) {
+    if (S.nbKind === 'shop' && kind !== 'Handelsträdgård') continue;
+    if (S.nbKind === 'gard' && kind === 'Handelsträdgård') continue;
     if (nbKm >= 150 && kind === 'Park') continue;
     const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);
     try {
@@ -16770,8 +16794,8 @@ async function nbRun(here) {
     const seen = new Set();
     const list = found.map(({ x, kind }) => { const nm = (x.namedetails && x.namedetails.name) || (x.name) || (x.display_name || '').split(',')[0]; const la = +x.lat, lo = +x.lon; if (!nm || isNaN(la) || isNaN(lo)) return null; return { name: nm, kind, hours: '', web: '', lat: la, lon: lo, d: nbDist(here, { lat: la, lon: lo }) }; }).filter(Boolean)
       .filter(x => x.d <= R / 1000 && !seen.has(x.name + Math.round(x.lat * 1000) + Math.round(x.lon * 1000)) && seen.add(x.name + Math.round(x.lat * 1000) + Math.round(x.lon * 1000))).sort((x, y) => x.d - y.d).slice(0, 60);
-    nbState = { st: 'ok', list, at: Date.now() }; render();
-  } catch (e) { nbState = { st: 'err', err: 'Kunde inte hämta platserna just nu (' + (why || e.message) + '). Försök igen om en stund.' }; render(); }
+    nbState = { st: 'ok', list, at: Date.now(), here }; render();
+  } catch (e) { nbState = { st: 'err', err: 'Kunde inte hämta platserna just nu (' + (why || e.message) + '). Försök igen om en stund.', here }; render(); }
 }
 function nbV() {
   const st = nbState.st, fmt = d => d < 1 ? Math.round(d * 1000) + ' m' : (Math.round(d * 10) / 10).toString().replace('.', ',') + ' km';
@@ -16779,14 +16803,15 @@ function nbV() {
   const nk = S.nbKind || 'all', kOk = x => nk === 'all' || (nk === 'shop' ? x.kind === 'Handelsträdgård' : x.kind !== 'Handelsträdgård');
   const kmChips = `<div class="nbctl"><label class="nbsel"><span>Avstånd</span><select onchange="nbSetKm(+this.value)">${[5, 10, 15, 30, 50, 100, 150, 300, 1500].map(k => `<option value="${k}" ${nbKm === k ? 'selected' : ''}>${k === 1500 ? 'Hela landet' : k >= 100 ? (k / 10) + ' mil' : k + ' km'}</option>`).join('')}</select></label>
     <div class="chips2 sm" role="group" aria-label="Vad vill du se?">${[['all', 'Allt'], ['gard', 'Trädgårdar och parker'], ['shop', 'Handelsträdgårdar']].map(([k, n]) => `<button class="${nk === k ? 'on' : ''}" aria-pressed="${nk === k}" onclick="S.nbKind='${k}';keepMain()">${n}</button>`).join('')}</div></div>`;
+  const ortForm = `<form class="mrow2" style="margin:10px 0 12px" onsubmit="event.preventDefault();nbOrt(this.q.value)"><input name="q" placeholder="Eller sök annan ort, t.ex. Umeå" autocomplete="off" enterkeyhint="search" aria-label="Skriv en ort"><button class="btn sm line">Sök ort</button></form>`;
   if (nbState.list) nbState.shown = nbState.list.filter(kOk);
-  if (st === 'idle') body = `<p class="mut" style="margin:0 0 14px">Hitta handelsträdgårdar, botaniska trädgårdar och parker. Uppgifterna kommer från OpenStreetMap, så de kan saknas eller vara gamla.</p>${kmChips}<button class="btn" onclick="nbFind()">Hitta nära mig</button>`;
+  if (st === 'idle') body = `<p class="mut" style="margin:0 0 14px">Hitta handelsträdgårdar, botaniska trädgårdar och parker. Uppgifterna kommer från OpenStreetMap, så de kan saknas eller vara gamla.</p>${kmChips}<button class="btn" onclick="nbFind()">Hitta nära mig</button>${ortForm}`;
   else if (st === 'busy') body = '<div class="center mut"><div class="lsp"><span></span><span></span><span></span></div><div style="margin-top:14px">Letar…</div></div>';
   else if (st === 'err') body = `<p class="mut">${esc(nbState.err)}</p><button class="btn sm line" onclick="nbFind()">Försök igen</button><form class="mrow2" style="margin-top:14px" onsubmit="event.preventDefault();nbOrt(this.q.value)"><input name="q" placeholder="Ort, t.ex. Piteå" autocomplete="off" enterkeyhint="search" aria-label="Skriv en ort"><button class="btn sm">Sök ort</button></form>`;
-  else body = nbState.shown.length ? `${kmChips}<p class="mut" style="margin:0 0 10px;font-size:13px">${nbState.shown.length} platser inom ${nbKm >= 150 ? (nbKm / 10) + ' mil' : nbKm + ' km'}, närmast först. Ring gärna före besöket, eftersom öppettider saknas.</p>` +
-      nbState.shown.map(x => `<div class="setcard" style="padding:12px 14px;margin-bottom:8px;text-align:left"><div class="grow"><b style="font-size:15px">${esc(x.name)}</b><span style="display:block;color:var(--mut);font-size:13px">${esc(x.kind)} · ${fmt(x.d)}${x.hours ? ' · ' + esc(x.hours) : ''}</span></div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><a class="btn sm" href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lon}" target="_blank" rel="noopener">Vägbeskrivning</a>${x.web ? `<a class="btn sm line" href="${esc(x.web)}" target="_blank" rel="noopener">Hemsida</a>` : ''}</div></div>`).join('') +
+  else body = nbState.shown.length ? `${kmChips}${ortForm}<p class="mut" style="margin:0 0 10px;font-size:13px">${nbState.shown.length} platser inom ${nbKm >= 150 ? (nbKm / 10) + ' mil' : nbKm + ' km'}, närmast först. Ring gärna före besöket, eftersom öppettider saknas.</p>` +
+      nbState.shown.map(x => `<div class="setcard" style="padding:12px 14px;margin-bottom:8px;text-align:left"><div class="grow"><b style="font-size:15px">${esc(x.name)}</b><span style="display:block;color:var(--mut);font-size:13px">${esc(x.kind)} · ${fmt(x.d)}${x.hours ? ' · ' + esc(x.hours) : ''}</span></div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><a class="btn sm" href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lon}" target="_blank" rel="noopener">Vägbeskrivning</a><a class="btn sm line" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.name)}+${x.lat},${x.lon}" target="_blank" rel="noopener">Öppettider &amp; info</a>${x.web ? `<a class="btn sm line" href="${esc(x.web)}" target="_blank" rel="noopener">Hemsida</a>` : ''}</div></div>`).join('') +
       `<button class="btn sm line" style="margin-top:6px" onclick="nbFind()">Uppdatera</button>`
-    : `${kmChips}<p class="mut">Inga trädgårdar eller parker hittades inom ${nbKm} km. Prova ett större avstånd.</p><button class="btn sm line" onclick="nbFind()">Uppdatera</button>`;
+    : `${kmChips}${ortForm}<p class="mut">Inga trädgårdar eller parker hittades inom ${nbKm} km. Prova ett större avstånd.</p><button class="btn sm line" onclick="nbFind()">Uppdatera</button>`;
   return `${topbar('Trädgårdar, parker och handelsträdgårdar nära dig', 'closeTool()')}<div class="pad">${body}</div>`;
 }
 // ===== Kompass: visar vilket håll telefonen pekar mot =====
@@ -18922,7 +18947,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.581';
+const APP_VERSION = 'Beta 0.582';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
