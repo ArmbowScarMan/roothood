@@ -16740,7 +16740,9 @@ function sowQ(v) { S.sowQ = v; const el = $('#sowlist'); if (el) el.innerHTML = 
 function sowV() {
   const z = sowZ(), y = new Date().getFullYear(), F = sowF(y), A = sowA(y), tab = S.sowTab || 'nu', t0 = d0(), plan = sowPlan();
   const free = Math.round((A - F) / 864e5);
-  const zone = `<div class="sowz"><div class="grow"><b>${z ? 'Zon ' + z : 'Ingen zon vald, visar zon 3'}</b><span>Sista vårfrost ca <b>${dTxt(F)}</b> · första höstfrost ca <b>${dTxt(A)}</b> · ${free} frostfria dagar</span></div><button class="btn sm line" onclick="S.sowZo=!S.sowZo;sowKeep()">${z ? 'Ändra' : 'Välj zon'}</button></div>
+  const toF = Math.round((F - t0) / 864e5), toA = Math.round((A - t0) / 864e5);
+  const fCount = toF > 0 ? ` · <b>${toF} dagar</b> till vårfrostfritt` : toA > 0 ? ` · <b>${toA} dagar</b> till höstfrost` : '';
+  const zone = `<div class="sowz"><div class="grow"><b>${z ? 'Zon ' + z : 'Ingen zon vald, visar zon 3'}</b><span>Sista vårfrost ca <b>${dTxt(F)}</b> · första höstfrost ca <b>${dTxt(A)}</b> · ${free} frostfria dagar${fCount}</span></div><button class="btn sm line" onclick="S.sowZo=!S.sowZo;sowKeep()">${z ? 'Ändra' : 'Välj zon'}</button></div>
   ${S.sowZo || !z ? `<div class="sowcity"><input type="search" placeholder="Skriv din stad, t.ex. Umeå" value="${esc(S.sowCq || '')}" oninput="sowCityQ(this.value)" aria-label="Sök stad"><div id="sowcity" class="sowcityh">${sowCityHits()}</div></div><div class="sowhintr"><p class="sowhint">Eller välj din zon direkt.</p><button class="btn sm line" onclick="S.sowMap=!S.sowMap;sowKeep()">${S.sowMap ? 'Dölj zonkarta' : 'Visa zonkarta'}</button></div>${S.sowMap ? '<img class="zonkarta" src="zonkarta.jpg" alt="Sveriges odlingszoner, zon 1 till 8 och fjäll" loading="lazy">' : ''}<div class="sowzs">${[1, 2, 3, 4, 5, 6, 7, 8].map(k => `<button class="${z === k ? 'on' : ''}" onclick="S.sowZo=false;setPref('zone',${k})"><b>${k}</b><span>${SOWZN[k]}</span></button>`).join('')}</div>` : ''}`;
   let body = '';
   if (tab === 'nu') {
@@ -16767,12 +16769,13 @@ function sowV() {
     <div class="scard" id="sowlist" style="margin-top:8px">${sowListHtml()}</div>`;
   } else if (tab === 'rec') {
     body = recipesHtml();
-  } else {
-    const l = sowLog();
+  } else if (tab === 'mina') {
+    const l = sowLog().map(L => { const st = sowSteps(L), nx = st.find(x => !(L.done || {})[x.k]); return { L, st, nx }; })
+      .sort((a, b) => (a.nx ? 0 : 1) - (b.nx ? 0 : 1) || ((a.nx ? a.nx.d : 0) - (b.nx ? b.nx.d : 0)));
     body = `<div class="pad" style="margin-top:12px"><button class="btn wide" onclick="sowAddOpen()">+ Ny sådd</button></div>
-    ${l.length ? l.map(L => { const c = CROPS[cropIx(L.c)], st = sowSteps(L), nx = st.find(x => !(L.done || {})[x.k]), sure = S.del === 'sow' + L.id;
+    ${l.length ? l.map(({ L, st, nx }) => { const c = CROPS[cropIx(L.c)], sure = S.del === 'sow' + L.id;
       return `<div class="setcard sowlog"><div class="sowlh"><div class="grow"><b>${esc(L.c)}</b><span>${{ inne: 'Sådd inomhus', ute: 'Sådd ute', sat: 'Satt', forgro: 'Förgror' }[L.w]} ${dTxt(dParse(L.d))}${L.n ? ' · ' + esc(L.n) : ''}</span></div><button class="x ${sure ? 'sure' : ''}" onclick="sowDel(${L.id})">${sure ? 'Bekräfta' : 'Ta bort'}</button></div>
-      ${nx ? `<div class="sownext">Nästa: <b>${esc(nx.t)}</b> · ${relTxt(nx.d).toLowerCase()}</div>` : '<div class="sownext">Alla steg är klara 🎉</div>'}
+      ${nx ? `<div class="sownext" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Nästa: <b>${esc(nx.t)}</b> · ${relTxt(nx.d).toLowerCase()}</span><button class="btn sm" style="flex:none" onclick="sowDone(${L.id},'${nx.k}')">Klart ✓</button></div>` : '<div class="sownext">Alla steg är klara 🎉</div>'}
       ${(() => { const hv = sowHarv(L); return hv && hv.state !== 'sen' ? `<div class="sownext harv ${hv.state}">🧺 ${sowHarvTxt(hv)}${hv.state === 'nu' && !hv.done ? ` <button class="btn sm line" style="margin-left:8px" onclick="sowDone(${L.id},'skord')">Skördat</button>` : ''}</div>` : ''; })()}
       <div class="sowchk">${st.map(x => `<button class="${(L.done || {})[x.k] ? 'on' : ''}" onclick="sowDone(${L.id},'${x.k}')"><span>${(L.done || {})[x.k] ? '✓' : '○'}</span>${esc({ gro: 'Grott', skola: 'Skolat om', harda: 'Härdat av', plant: 'Utplanterad', gallra: 'Gallrat', nasta: 'Nästa omgång', skord: c && c.bl ? 'Blommar' : 'Skörd', sat: 'Satt', kupa: 'Kupat' }[x.k])}<small>${dTxt(x.d)}</small></button>`).join('')}</div>
       ${c ? `<button class="link3" onclick="S.sowc=${CROPS.indexOf(c)};openModal('sowc')">Så odlar du ${esc(c.n.toLowerCase())}</button>` : ''}</div>`; }).join('') : '<p class="mut" style="margin:12px 18px">Här sparar du det du har sått. Du får påminnelser om varje steg, från groning till skörd.</p>'}`;
@@ -18992,7 +18995,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.583';
+const APP_VERSION = 'Beta 0.584';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
