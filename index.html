@@ -10343,7 +10343,7 @@ async function d3Deliver(id) { const f = d3F(id), R = (S.d3Res || {})[id]; if (!
   try { const path = S.user.id + '/3d/' + id + '-' + Date.now() + '.webp';
     const { error } = await sb.storage.from('plant-photos').upload(path, R.blob, { contentType: 'image/webp' }); if (error) throw error;
     const url = sb.storage.from('plant-photos').getPublicUrl(path).data.publicUrl;
-    await api.deliver3d(id, url, 'Hej! Din 3D-bild av ' + d3Name(f) + ' är klar. Du hittar den bland bilderna på din växt. Vi har gjort den lite gulligare än verkligheten. Tack för att du ansökte! Hälsningar Roothood-crew');
+    await api.deliver3d(id, url, 'Hej! Din 3D-bild av ' + d3Name(f) + ' är klar. Du hittar den bland bilderna på din växt. Tack för att du ansökte, vi hoppas att du blir nöjd! Hälsningar Roothood-crew');
     f.status = 'fixed'; URL.revokeObjectURL(R.url); delete S.d3Res[id]; S.modFr = await api.fbReplies().catch(() => S.modFr); toast('3D-bilden är skickad till användaren'); }
   catch (e) { toast(errMsg(e)); }
   S.d3Busy = false; keepMain(); }
@@ -18830,7 +18830,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.572';
+const APP_VERSION = 'Beta 0.573';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
