@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.587', '4 dec', ['Foton på skador du sparat i Växtjournalen syns nu också i den samlade journalen under Min samling.']],
   ['Beta 0.586', '4 dec', ['Man kan inte längre lägga till sig själv som vän.', 'Dina 3D-bilder på Hyllan syns nu för alla när de öppnar din profil.']],
   ['Beta 0.585', '4 dec', ['Växtdoktorn: du kan lägga till ett foto på skadan när du sparar i Växtjournalen, och fotot syns i journalen efteråt.', 'Kryssrutorna i appen ligger nu rätt, bland annat under Gör så här i Växtdoktorn.']],
   ['Beta 0.584', '4 dec', ['Såkalendern: under zonen ser du hur många dagar det är kvar till vårfrostfritt, eller till höstfrost om vårfrosten redan passerat.', 'Mina sådder: det som väntar på nästa steg ligger överst, och varje sådd har en knapp för att markera nästa steg som klart.']],

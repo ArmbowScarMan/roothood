@@ -8654,7 +8654,7 @@ function journalAllV() { if (!S.mine.length) return ''; const sel = S.jsel && S.
     <div class="chips2 sm jtags">${JTAGS.map(([k, n]) => `<button class="${tag === k ? 'on' : ''}" onclick="jTag(${sel},'${k}')">${n}</button>`).join('')}</div>
     <div class="jrow"><input id="jd${sel}" type="date" value="${today()}" max="${today()}" aria-label="Datum"><button class="btn sm line" onclick="jQuick(${sel},'water')">${ic(I.drop, 'currentColor', 15)} Vattnat</button><button class="btn sm" onclick="jNote(${sel}).then(()=>{delete S.log[${sel}];loadAllLogs()})">Spara</button></div></div>
     <div class="search jsearch">${ic(I.search, null, 18)}<input type="search" placeholder="Sök i journalen" value="${esc(S.jq || '')}" oninput="S.jq=this.value;clearTimeout(window.__jqT);window.__jqT=setTimeout(keepMain,250)" aria-label="Sök i journalen"></div>
-    <div class="dlist">${shown.length ? shown.map(([m, e]) => { const k = LOGK[e.kind] || LOGK.note, [tg, txt] = jParse(e.note); return `<button class="dent jent" onclick="openMine(${m.id})"><span class="dic" style="color:${k[2]}">${tg ? `<span style="font-size:17px">${JTAG[tg].split(' ')[0]}</span>` : ic(k[1], 'currentColor', 18)}</span><span class="grow"><b>${esc(m.name)} · ${tg ? esc(JTAG[tg].split(' ').slice(1).join(' ')) : k[0]}</b><small>${whenTxt(e.done_on)}</small>${txt ? `<p>${esc(txt)}</p>` : ''}</span></button>`; }).join('') : `<p class="mut" style="font-size:14px">${q ? 'Inget hittades.' : 'Inget i journalen än.'}</p>`}</div>
+    <div class="dlist">${shown.length ? shown.map(([m, e]) => { const k = LOGK[e.kind] || LOGK.note, [tg, txt0] = jParse(e.note), fm = String(txt0).match(/\s*«foto:([^»]+)»/), txt = fm ? txt0.replace(fm[0], '') : txt0; return `<button class="dent jent" onclick="openMine(${m.id})"><span class="dic" style="color:${k[2]}">${tg ? `<span style="font-size:17px">${JTAG[tg].split(' ')[0]}</span>` : ic(k[1], 'currentColor', 18)}</span><span class="grow"><b>${esc(m.name)} · ${tg ? esc(JTAG[tg].split(' ').slice(1).join(' ')) : k[0]}</b><small>${whenTxt(e.done_on)}</small>${txt ? `<p>${esc(txt)}</p>` : ''}${fm ? `<img src="${esc(fm[1])}" alt="Foto på skadan" loading="lazy" style="display:block;margin-top:8px;max-width:100%;max-height:160px;border-radius:12px">` : ''}</span></button>`; }).join('') : `<p class="mut" style="font-size:14px">${q ? 'Inget hittades.' : 'Inget i journalen än.'}</p>`}</div>
     ${rec.length > 8 && !S.jmore && !q ? `<button class="btn sm line" style="margin-top:8px" onclick="S.jmore=true;keepMain()">Visa mer</button>` : ''}</div>`; }
 // ===== Växtpassning =====
 async function loadSitters() { S.sitLoad = true; try { S.sitters = await api.sitterList(); if (S.friends == null) S.friends = await api.myFriends(); } catch (e) { S.sitters = []; if (S.friends == null) S.friends = []; toast(errMsg(e)); } S.sitLoad = false; keepMain(); }
@@ -18999,7 +18999,7 @@ function proCard() {
 
 // ===== Inställningar =====
 const GEAR = 'ph-gear';
-const APP_VERSION = 'Beta 0.586';
+const APP_VERSION = 'Beta 0.587';
 let errToastAt = 0;
 window.addEventListener('error', e => { if (Date.now() - errToastAt < 4000) return; errToastAt = Date.now(); try { toast('Fel: ' + String(e.message || '').slice(0, 90)); } catch (x) {} });
 const PALS = [['ocean', 'Hav', '#5CC8F2'], ['sunset', 'Solnedgång', '#FF9F5A'], ['lavender', 'Lavendel', '#B79CFF'], ['cherry', 'Körsbär', '#FF7FA8'], ['lime', 'Lime', '#D7F25C'], ['mono', 'Svartvit', '#FFFFFF']];
