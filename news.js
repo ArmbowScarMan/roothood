@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.589', '5 dec', ['Fler träd har fått sin egen kategori, Träd, som bland annat fruktträd, prydnadsträd och lövträd.', 'Äpple Gyllene kitajka har fått en ny Hyllbild.']],
   ['Beta 0.588', '5 dec', ['Ny kategori: Träd. I 3D får träd en bar jordcirkel runt stammen, med gräs runt om.']],
   ['Beta 0.587', '4 dec', ['Foton på skador du sparat i Växtjournalen syns nu också i den samlade journalen under Min samling.']],
   ['Beta 0.586', '4 dec', ['Man kan inte längre lägga till sig själv som vän.', 'Dina 3D-bilder på Hyllan syns nu för alla när de öppnar din profil.']],
