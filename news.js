@@ -1,4 +1,5 @@
 window.NEWS = [
+  ['Beta 0.588', '5 dec', ['Ny kategori: Träd. I 3D får träd en bar jordcirkel runt stammen, med gräs runt om.']],
   ['Beta 0.587', '4 dec', ['Foton på skador du sparat i Växtjournalen syns nu också i den samlade journalen under Min samling.']],
   ['Beta 0.586', '4 dec', ['Man kan inte längre lägga till sig själv som vän.', 'Dina 3D-bilder på Hyllan syns nu för alla när de öppnar din profil.']],
   ['Beta 0.585', '4 dec', ['Växtdoktorn: du kan lägga till ett foto på skadan när du sparar i Växtjournalen, och fotot syns i journalen efteråt.', 'Kryssrutorna i appen ligger nu rätt, bland annat under Gör så här i Växtdoktorn.']],
